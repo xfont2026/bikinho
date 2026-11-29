@@ -1,0 +1,38 @@
+# Ambiente local: banco PostGIS + API. Portal roda fora (pnpm dev) e aponta para http://localhost:8081.
+name: bikinho
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: bikinho
+      POSTGRES_USER: bikinho
+      POSTGRES_PASSWORD: bikinho
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bikinho -d bikinho"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ../api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      BIKINHO_DB_URL: jdbc:postgresql://postgres:5432/bikinho
+      BIKINHO_DB_USER: bikinho
+      BIKINHO_DB_PASSWORD: bikinho
+      BIKINHO_OTP_SENDER: log            # código de login aparece em: docker compose logs api
+      BIKINHO_PAGAMENTO_PROVEDOR: fake   # aprova pagamentos sem movimentar dinheiro
+      BIKINHO_ADMIN_TELEFONES: ${BIKINHO_ADMIN_TELEFONES:-11900000000}
+      BIKINHO_CORS_ORIGENS: http://localhost:5173
+    ports:
+      - "8081:8081"
+
+volumes:
+  pgdata:

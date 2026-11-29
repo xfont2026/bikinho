@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: bikinho-api
+  datasource:
+    url: ${BIKINHO_DB_URL:jdbc:postgresql://localhost:5433/bikinho}
+    username: ${BIKINHO_DB_USER:bikinho}
+    password: ${BIKINHO_DB_PASSWORD:bikinho}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8081}
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    path: /api/v1/openapi.json
+  swagger-ui:
+    path: /api/v1/docs
+
+bikinho:
+  jwt:
+    # Em produção, defina BIKINHO_JWT_SECRET com pelo menos 32 caracteres aleatórios.
+    secret: ${BIKINHO_JWT_SECRET:dev-secret-troque-em-producao-0123456789abcdef}
+    access-ttl: 15m
+    refresh-ttl: 30d
+    refresh-cookie-secure: ${BIKINHO_COOKIE_SECURE:false}
+  otp:
+    # "log" escreve o código no log da API (só para desenvolvimento).
+    sender: ${BIKINHO_OTP_SENDER:log}
+    ttl: 5m
+    max-tentativas: 5
+    intervalo-reenvio: 60s
+  admin-telefones: ${BIKINHO_ADMIN_TELEFONES:}
+  cors-origens: ${BIKINHO_CORS_ORIGENS:http://localhost:5173}
+  # Sem contestação nesse prazo após "concluído", o bico é confirmado automaticamente.
+  confirmacao-automatica: 48h
+  pagamento:
+    # "fake" aprova na hora; troque quando o gateway for escolhido.
+    provedor: ${BIKINHO_PAGAMENTO_PROVEDOR:fake}

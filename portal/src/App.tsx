@@ -1,0 +1,49 @@
+import { Navigate, Route, Routes } from "react-router";
+import type { TipoUsuario } from "@bikinho/api-client";
+import { Carregando } from "./componentes/Estado";
+import { Moldura } from "./componentes/Moldura";
+import { AdminPainel } from "./paginas/AdminPainel";
+import { AdminTaxas } from "./paginas/AdminTaxas";
+import { AdminUsuarios } from "./paginas/AdminUsuarios";
+import { BicosPerto } from "./paginas/BicosPerto";
+import { Cadastro } from "./paginas/Cadastro";
+import { Conta } from "./paginas/Conta";
+import { Entrada } from "./paginas/Entrada";
+import { MeusBicos } from "./paginas/MeusBicos";
+import { MeusTrabalhos } from "./paginas/MeusTrabalhos";
+import { PerfilPrestador } from "./paginas/PerfilPrestador";
+import { Publicar } from "./paginas/Publicar";
+import { useSessao } from "./sessao";
+
+const INICIO: Record<TipoUsuario, string> = { FORNECEDOR: "/meus-bicos", PRESTADOR: "/bicos", ADMIN: "/admin" };
+
+export function App() {
+  const { carregando, me } = useSessao();
+  if (carregando) return <main><Carregando /></main>;
+  if (!me) return <Routes><Route path="*" element={<Entrada />} /></Routes>;
+  if (!me.cadastroCompleto) return <Routes><Route path="*" element={<Cadastro />} /></Routes>;
+
+  const tipo = me.tipo!;
+  return (
+    <Routes>
+      <Route element={<Moldura />}>
+        {tipo === "FORNECEDOR" && <>
+          <Route path="/publicar" element={<Publicar />} />
+          <Route path="/meus-bicos" element={<MeusBicos />} />
+          <Route path="/conta" element={<Conta />} />
+        </>}
+        {tipo === "PRESTADOR" && <>
+          <Route path="/bicos" element={<BicosPerto />} />
+          <Route path="/trabalhos" element={<MeusTrabalhos />} />
+          <Route path="/perfil" element={<PerfilPrestador />} />
+        </>}
+        {tipo === "ADMIN" && <>
+          <Route path="/admin" element={<AdminPainel />} />
+          <Route path="/admin/taxas" element={<AdminTaxas />} />
+          <Route path="/admin/usuarios" element={<AdminUsuarios />} />
+        </>}
+        <Route path="*" element={<Navigate to={INICIO[tipo]} replace />} />
+      </Route>
+    </Routes>
+  );
+}

@@ -1,0 +1,1915 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Bikinho API",
+        "description": "API \u00fanica do Bikinho: portal web e app mobile s\u00e3o clientes dela. Valores em centavos.",
+        "version": "v1"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8081",
+            "description": "Generated server url"
+        }
+    ],
+    "security": [
+        {
+            "bearer": []
+        }
+    ],
+    "paths": {
+        "/api/v1/prestadores/me/habilidades": {
+            "put": {
+                "tags": [
+                    "prestador-controller"
+                ],
+                "operationId": "habilidades",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoHabilidades"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/prestadores/me/area": {
+            "put": {
+                "tags": [
+                    "prestador-controller"
+                ],
+                "operationId": "area",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoArea"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AreaDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/me": {
+            "get": {
+                "tags": [
+                    "me-controller"
+                ],
+                "operationId": "me",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "me-controller"
+                ],
+                "operationId": "atualizar",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoDados"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/usuarios/{id}/status": {
+            "put": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "status",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoStatus"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/taxas": {
+            "get": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "taxa",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TaxaDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "definirTaxa",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoTaxa"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TaxaDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/categorias/{id}": {
+            "put": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "atualizarCategoria",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoCategoria"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CategoriaAdminDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/webhooks/pagamentos/{provedor}": {
+            "post": {
+                "tags": [
+                    "pagamento-controller"
+                ],
+                "operationId": "webhook",
+                "parameters": [
+                    {
+                        "name": "provedor",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/v1/me/cadastro": {
+            "post": {
+                "tags": [
+                    "me-controller"
+                ],
+                "operationId": "cadastro",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoCadastro"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/estimativas": {
+            "post": {
+                "tags": [
+                    "catalogo-controller"
+                ],
+                "operationId": "estimar",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoEstimativa"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Estimativa"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos": {
+            "post": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "criar",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoBico"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BicoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos/{id}/recusar-prestador": {
+            "post": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "recusarPrestador",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BicoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos/{id}/pagamento": {
+            "get": {
+                "tags": [
+                    "pagamento-controller"
+                ],
+                "operationId": "ver",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PagamentoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "pagamento-controller"
+                ],
+                "operationId": "pagar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PagamentoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos/{id}/desistir": {
+            "post": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "desistir",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BicoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos/{id}/confirmar": {
+            "post": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "confirmar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoConfirmacao"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BicoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos/{id}/concluir": {
+            "post": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "concluir",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BicoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos/{id}/cancelar": {
+            "post": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "cancelar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BicoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos/{id}/aceitar": {
+            "post": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "aceitar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BicoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/token": {
+            "post": {
+                "tags": [
+                    "auth-controller"
+                ],
+                "operationId": "token",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoToken"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RespostaToken"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/refresh": {
+            "post": {
+                "tags": [
+                    "auth-controller"
+                ],
+                "operationId": "refresh",
+                "parameters": [
+                    {
+                        "name": "bikinho_refresh",
+                        "in": "cookie",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoRefresh"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RespostaToken"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/otp": {
+            "post": {
+                "tags": [
+                    "auth-controller"
+                ],
+                "operationId": "otp",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoOtp"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/logout": {
+            "post": {
+                "tags": [
+                    "auth-controller"
+                ],
+                "operationId": "logout",
+                "parameters": [
+                    {
+                        "name": "bikinho_refresh",
+                        "in": "cookie",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoRefresh"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/categorias": {
+            "get": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "categorias",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CategoriaAdminDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "criarCategoria",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoCategoria"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CategoriaAdminDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/prestadores/me": {
+            "get": {
+                "tags": [
+                    "prestador-controller"
+                ],
+                "operationId": "perfil",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PerfilPrestadorDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/categorias": {
+            "get": {
+                "tags": [
+                    "catalogo-controller"
+                ],
+                "operationId": "categorias_1",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CategoriaDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos/{id}": {
+            "get": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "ver_1",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BicoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos/{id}/prestadores-no-raio": {
+            "get": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "prestadoresNoRaio",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrestadoresNoRaio"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos/proximos": {
+            "get": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "proximos",
+                "parameters": [
+                    {
+                        "name": "categoria",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "somenteHabilidades",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    {
+                        "name": "limite",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 50,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Proximos"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos/meus": {
+            "get": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "meus",
+                "parameters": [
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limite",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 20,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginaBicoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/usuarios": {
+            "get": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "usuarios",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/UsuarioAdminDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/painel": {
+            "get": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "painel",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Painel"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "PedidoHabilidades": {
+                "type": "object",
+                "properties": {
+                    "categorias": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "categorias"
+                ]
+            },
+            "PedidoArea": {
+                "type": "object",
+                "properties": {
+                    "lat": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 90,
+                        "minimum": -90
+                    },
+                    "lng": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 180,
+                        "minimum": -180
+                    },
+                    "raioKm": {
+                        "type": "number",
+                        "maximum": 30,
+                        "minimum": 1
+                    },
+                    "cep": {
+                        "type": "string",
+                        "pattern": "\\d{8}"
+                    },
+                    "bairro": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "minLength": 0
+                    },
+                    "cidade": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "lat",
+                    "lng",
+                    "raioKm"
+                ]
+            },
+            "AreaDto": {
+                "type": "object",
+                "properties": {
+                    "lat": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "lng": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "raioKm": {
+                        "type": "number"
+                    },
+                    "cep": {
+                        "type": "string"
+                    },
+                    "bairro": {
+                        "type": "string"
+                    },
+                    "cidade": {
+                        "type": "string"
+                    }
+                }
+            },
+            "PedidoDados": {
+                "type": "object",
+                "properties": {
+                    "nome": {
+                        "type": "string",
+                        "maxLength": 80,
+                        "minLength": 0
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 120,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "nome"
+                ]
+            },
+            "MeDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "tipo": {
+                        "type": "string",
+                        "enum": [
+                            "FORNECEDOR",
+                            "PRESTADOR",
+                            "ADMIN"
+                        ]
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "telefone": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "cadastroCompleto": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "PedidoStatus": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ATIVO",
+                            "BLOQUEADO",
+                            "EXCLUIDO"
+                        ]
+                    }
+                },
+                "required": [
+                    "status"
+                ]
+            },
+            "PedidoTaxa": {
+                "type": "object",
+                "properties": {
+                    "comissaoPrestadorPct": {
+                        "type": "number",
+                        "maximum": 40,
+                        "minimum": 0
+                    },
+                    "taxaContratantePct": {
+                        "type": "number",
+                        "maximum": 20,
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "comissaoPrestadorPct",
+                    "taxaContratantePct"
+                ]
+            },
+            "TaxaDto": {
+                "type": "object",
+                "properties": {
+                    "comissaoPrestadorPct": {
+                        "type": "number"
+                    },
+                    "taxaContratantePct": {
+                        "type": "number"
+                    },
+                    "vigenteDesde": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "PedidoCategoria": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "pattern": "[a-z0-9-]{2,40}"
+                    },
+                    "nome": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "minLength": 0
+                    },
+                    "unidade": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "minLength": 0
+                    },
+                    "precoUnidadeCentavos": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 0
+                    },
+                    "minimoCentavos": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 0
+                    },
+                    "ativa": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "nome",
+                    "unidade"
+                ]
+            },
+            "CategoriaAdminDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "unidade": {
+                        "type": "string"
+                    },
+                    "precoUnidadeCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "minimoCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "ativa": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "PedidoCadastro": {
+                "type": "object",
+                "properties": {
+                    "tipo": {
+                        "type": "string",
+                        "enum": [
+                            "FORNECEDOR",
+                            "PRESTADOR",
+                            "ADMIN"
+                        ]
+                    },
+                    "nome": {
+                        "type": "string",
+                        "maxLength": 80,
+                        "minLength": 0
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 120,
+                        "minLength": 0
+                    },
+                    "consentimento": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "nome",
+                    "tipo"
+                ]
+            },
+            "PedidoEstimativa": {
+                "type": "object",
+                "properties": {
+                    "categoriaId": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "quantidade": {
+                        "type": "number",
+                        "minimum": 0.01
+                    },
+                    "ajustePct": {
+                        "type": "integer",
+                        "format": "int32",
+                        "maximum": 30,
+                        "minimum": -30
+                    }
+                },
+                "required": [
+                    "categoriaId",
+                    "quantidade"
+                ]
+            },
+            "Estimativa": {
+                "type": "object",
+                "properties": {
+                    "categoriaId": {
+                        "type": "string"
+                    },
+                    "quantidade": {
+                        "type": "number"
+                    },
+                    "ajustePct": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "baseCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "valorCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "comissaoPrestadorPct": {
+                        "type": "number"
+                    },
+                    "taxaContratantePct": {
+                        "type": "number"
+                    },
+                    "split": {
+                        "$ref": "#/components/schemas/Split"
+                    }
+                }
+            },
+            "Split": {
+                "type": "object",
+                "properties": {
+                    "contratantePagaCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "prestadorRecebeCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "plataformaCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                }
+            },
+            "PedidoBico": {
+                "type": "object",
+                "properties": {
+                    "categoriaId": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "titulo": {
+                        "type": "string",
+                        "maxLength": 80,
+                        "minLength": 0
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "minLength": 0
+                    },
+                    "quantidade": {
+                        "type": "number",
+                        "minimum": 0.01
+                    },
+                    "ajustePct": {
+                        "type": "integer",
+                        "format": "int32",
+                        "maximum": 30,
+                        "minimum": -30
+                    },
+                    "data": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "lat": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 90,
+                        "minimum": -90
+                    },
+                    "lng": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 180,
+                        "minimum": -180
+                    },
+                    "cep": {
+                        "type": "string",
+                        "pattern": "\\d{8}"
+                    },
+                    "bairro": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "minLength": 0
+                    },
+                    "cidade": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "minLength": 0
+                    },
+                    "endereco": {
+                        "type": "string",
+                        "maxLength": 160,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "bairro",
+                    "categoriaId",
+                    "cidade",
+                    "data",
+                    "endereco",
+                    "lat",
+                    "lng",
+                    "quantidade",
+                    "titulo"
+                ]
+            },
+            "BicoDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "titulo": {
+                        "type": "string"
+                    },
+                    "descricao": {
+                        "type": "string"
+                    },
+                    "categoria": {
+                        "$ref": "#/components/schemas/CategoriaResumo"
+                    },
+                    "quantidade": {
+                        "type": "number"
+                    },
+                    "ajustePct": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "valorCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "comissaoPrestadorPct": {
+                        "type": "number"
+                    },
+                    "taxaContratantePct": {
+                        "type": "number"
+                    },
+                    "split": {
+                        "$ref": "#/components/schemas/Split"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ABERTO",
+                            "AGUARDANDO_PAGAMENTO",
+                            "ACEITO",
+                            "CONCLUIDO",
+                            "PAGO",
+                            "CANCELADO"
+                        ]
+                    },
+                    "data": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "bairro": {
+                        "type": "string"
+                    },
+                    "cidade": {
+                        "type": "string"
+                    },
+                    "endereco": {
+                        "type": "string"
+                    },
+                    "distanciaKm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "fornecedor": {
+                        "$ref": "#/components/schemas/Pessoa"
+                    },
+                    "prestador": {
+                        "$ref": "#/components/schemas/Pessoa"
+                    },
+                    "nota": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "acoes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "criadoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "CategoriaResumo": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "unidade": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Pessoa": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "telefone": {
+                        "type": "string"
+                    }
+                }
+            },
+            "PagamentoDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "bicoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "provedor": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "PENDENTE",
+                            "RETIDO",
+                            "LIBERADO",
+                            "ESTORNADO",
+                            "FALHOU"
+                        ]
+                    },
+                    "valorTotalCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "comissaoCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "repasseCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "checkoutUrl": {
+                        "type": "string"
+                    },
+                    "pixCopiaECola": {
+                        "type": "string"
+                    }
+                }
+            },
+            "PedidoConfirmacao": {
+                "type": "object",
+                "properties": {
+                    "nota": {
+                        "type": "integer",
+                        "format": "int32",
+                        "maximum": 5,
+                        "minimum": 1
+                    },
+                    "comentario": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "minLength": 0
+                    }
+                }
+            },
+            "PedidoToken": {
+                "type": "object",
+                "properties": {
+                    "telefone": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "codigo": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\d{6}"
+                    }
+                },
+                "required": [
+                    "codigo",
+                    "telefone"
+                ]
+            },
+            "RespostaToken": {
+                "type": "object",
+                "properties": {
+                    "accessToken": {
+                        "type": "string"
+                    },
+                    "tipo": {
+                        "type": "string"
+                    },
+                    "expiraEm": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "refreshToken": {
+                        "type": "string"
+                    }
+                }
+            },
+            "PedidoRefresh": {
+                "type": "object",
+                "properties": {
+                    "refreshToken": {
+                        "type": "string"
+                    }
+                }
+            },
+            "PedidoOtp": {
+                "type": "object",
+                "properties": {
+                    "telefone": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "telefone"
+                ]
+            },
+            "PerfilPrestadorDto": {
+                "type": "object",
+                "properties": {
+                    "area": {
+                        "$ref": "#/components/schemas/AreaDto"
+                    },
+                    "habilidades": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "reputacao": {
+                        "$ref": "#/components/schemas/Reputacao"
+                    }
+                }
+            },
+            "Reputacao": {
+                "type": "object",
+                "properties": {
+                    "media": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "avaliacoes": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                }
+            },
+            "CategoriaDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "unidade": {
+                        "type": "string"
+                    },
+                    "precoUnidadeCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "minimoCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                }
+            },
+            "PrestadorNoRaio": {
+                "type": "object",
+                "properties": {
+                    "prestadorId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "distanciaKm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "temHabilidade": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "PrestadoresNoRaio": {
+                "type": "object",
+                "properties": {
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "prestadores": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PrestadorNoRaio"
+                        }
+                    }
+                }
+            },
+            "Proximos": {
+                "type": "object",
+                "properties": {
+                    "itens": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BicoDto"
+                        }
+                    },
+                    "foraDoRaio": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                }
+            },
+            "PaginaBicoDto": {
+                "type": "object",
+                "properties": {
+                    "itens": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BicoDto"
+                        }
+                    },
+                    "proximoCursor": {
+                        "type": "string"
+                    }
+                }
+            },
+            "UsuarioAdminDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "tipo": {
+                        "type": "string"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "telefone": {
+                        "type": "string"
+                    },
+                    "bairro": {
+                        "type": "string"
+                    },
+                    "raioKm": {
+                        "type": "number"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "bicos": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "criadoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "Painel": {
+                "type": "object",
+                "properties": {
+                    "comissaoRealizadaCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "comissaoAReceberCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "volumeTransacionadoCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "bicosPublicados": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "prestadores": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "fornecedores": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "bicosPorStatus": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    },
+                    "bicosPorCategoria": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PorCategoria"
+                        }
+                    }
+                }
+            },
+            "PorCategoria": {
+                "type": "object",
+                "properties": {
+                    "categoriaId": {
+                        "type": "string"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "bicos": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "bearer": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        }
+    }
+}

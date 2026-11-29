@@ -1,0 +1,78 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router";
+import { z } from "zod";
+import { api, dados } from "../api";
+import { AvisoErro } from "../componentes/Erro";
+import { Marca } from "../componentes/Marca";
+import { useSessao } from "../sessao";
+
+const esquema = z.object({
+  nome: z.string().trim().min(2, "Informe seu nome ou o da empresa.").max(80),
+  email: z.union([z.literal(""), z.email("E-mail inválido.")]),
+  consentimento: z.literal(true, { error: "É preciso aceitar para continuar." }),
+});
+type Form = z.infer<typeof esquema>;
+
+export function Cadastro() {
+  const { atualizarMe } = useSessao();
+  const navegar = useNavigate();
+  const [tipo, setTipo] = useState<"PRESTADOR" | "FORNECEDOR">("PRESTADOR");
+  const [erro, setErro] = useState<unknown>(null);
+  const { register, handleSubmit, formState } = useForm<Form>({ resolver: zodResolver(esquema), defaultValues: { email: "" } });
+
+  async function enviar(f: Form) {
+    setErro(null);
+    try {
+      await dados(api.POST("/api/v1/me/cadastro", {
+        body: { tipo, nome: f.nome, email: f.email || undefined, consentimento: f.consentimento },
+      }));
+      await atualizarMe();
+      navegar(tipo === "PRESTADOR" ? "/perfil" : "/publicar", { replace: true });
+    } catch (x) {
+      setErro(x);
+    }
+  }
+
+  const e = formState.errors;
+  return (
+    <div className="entrada">
+      <section className="lado">
+        <Marca />
+        <div className="chamada">
+          <p className="lema">Falta pouco. <em>Bora pro primeiro bico?</em></p>
+          <p className="texto">Escolha como vai usar. Dá para ter uma conta de cada tipo com números diferentes.</p>
+        </div>
+        <span />
+      </section>
+      <section className="cartao">
+        <form onSubmit={handleSubmit(enviar)} noValidate>
+          <h2>Criar conta</h2>
+          <p className="sub">Como você vai usar o bikinho?</p>
+          <div className="segmentado" role="group" aria-label="Tipo de conta">
+            <button type="button" aria-pressed={tipo === "PRESTADOR"} onClick={() => setTipo("PRESTADOR")}>Quero fazer bicos<small>Ver serviços perto e ganhar</small></button>
+            <button type="button" aria-pressed={tipo === "FORNECEDOR"} onClick={() => setTipo("FORNECEDOR")}>Quero contratar<small>Publicar um serviço</small></button>
+          </div>
+          <AvisoErro erro={erro} />
+          <label className="campo">
+            {tipo === "PRESTADOR" ? "Nome completo" : "Seu nome ou da empresa"}
+            <input autoComplete="name" {...register("nome")} />
+            {e.nome && <span className="erro">{e.nome.message}</span>}
+          </label>
+          <label className="campo">
+            <span className="rotulo">E-mail <span className="dica">opcional, para recibos</span></span>
+            <input type="email" autoComplete="email" {...register("email")} />
+            {e.email && <span className="erro">{e.email.message}</span>}
+          </label>
+          <label className="check">
+            <input type="checkbox" {...register("consentimento")} />
+            <span>Li e aceito os termos de uso e a política de privacidade. Meu telefone e endereço só são mostrados à outra parte depois que o bico é pago.</span>
+          </label>
+          {e.consentimento && <p className="campo"><span className="erro">{e.consentimento.message}</span></p>}
+          <button className="btn bico largo" disabled={formState.isSubmitting}>Criar conta</button>
+        </form>
+      </section>
+    </div>
+  );
+}

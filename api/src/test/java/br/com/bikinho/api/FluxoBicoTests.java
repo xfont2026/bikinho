@@ -1,0 +1,234 @@
+package br.com.bikinho.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import java.time.LocalDate;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/** Ciclo completo do MVP contra um PostGIS real: cadastro, match por raio, aceite, pagamento, conclusão, confirmação. */
+@SpringBootTest(properties = {"bikinho.otp.sender=teste", "bikinho.admin-telefones=11900000000"})
+@AutoConfigureMockMvc
+@Import({TestcontainersConfiguration.class, OtpCapturado.class})
+class FluxoBicoTests {
+
+    // Coordenadas aproximadas do centro dos bairros (São Paulo)
+    static final double[] VILA_MARIANA = {-23.589, -46.634};
+    static final double[] SAUDE = {-23.618, -46.639};     // ~3,3 km da Vila Mariana
+    static final double[] PINHEIROS = {-23.567, -46.693};  // ~6,5 km da Vila Mariana
+
+    @Autowired MockMvc mvc;
+    @Autowired OtpCapturado otp;
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
+
+    @org.junit.jupiter.api.BeforeEach
+    void limparBanco() {
+        jdbc.sql("""
+                TRUNCATE avaliacao, pagamento, bico_evento, bico, prestador_habilidade, prestador_area,
+                         refresh_token, otp_codigo, taxa, usuario CASCADE
+                """).update();
+        jdbc.sql("INSERT INTO taxa (comissao_prestador_pct, taxa_contratante_pct) VALUES (12, 5)").update();
+    }
+
+    @Test
+    void cicloCompletoDoBico() throws Exception {
+        String forn = cadastrar("11988881020", "FORNECEDOR", "Mercadinho Boa Vista");
+        String joao = cadastrar("11966665566", "PRESTADOR", "João Pereira");
+        String bia = cadastrar("11955557788", "PRESTADOR", "Bia Lima");
+        String admin = entrar("11900000000").accessToken;
+
+        definirArea(joao, SAUDE, 8);
+        definirArea(bia, PINHEIROS, 4);
+        mvc.perform(com(joao, put("/api/v1/prestadores/me/habilidades")).content("{\"categorias\":[\"entulho\",\"jardim\"]}"))
+                .andExpect(status().isOk());
+
+        // catálogo e estimativa são públicos; R$ 90/m³ × 3 = R$ 270
+        mvc.perform(get("/api/v1/categorias")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(7));
+        mvc.perform(json(post("/api/v1/estimativas")).content("{\"categoriaId\":\"entulho\",\"quantidade\":3,\"ajustePct\":0}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valorCentavos").value(27000))
+                .andExpect(jsonPath("$.split.contratantePagaCentavos").value(28350))
+                .andExpect(jsonPath("$.split.prestadorRecebeCentavos").value(23760))
+                .andExpect(jsonPath("$.split.plataformaCentavos").value(4590));
+        mvc.perform(json(post("/api/v1/estimativas")).content("{\"categoriaId\":\"entulho\",\"quantidade\":3,\"ajustePct\":40}"))
+                .andExpect(status().is4xxClientError());
+
+        // prestador não publica bico
+        mvc.perform(com(joao, post("/api/v1/bicos")).content(novoBico())).andExpect(status().isForbidden());
+
+        String bicoJson = mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("ABERTO"))
+                .andExpect(jsonPath("$.valorCentavos").value(27000))
+                .andExpect(jsonPath("$.acoes[0]").value("cancelar"))
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(bicoJson, "$.id");
+
+        // match: só o João alcança a Vila Mariana
+        mvc.perform(com(forn, get("/api/v1/bicos/" + id + "/prestadores-no-raio")))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.prestadores[0].nome").value("João Pereira"))
+                .andExpect(jsonPath("$.prestadores[0].temHabilidade").value(true));
+        mvc.perform(com(bia, get("/api/v1/bicos/proximos")))
+                .andExpect(jsonPath("$.itens.length()").value(0))
+                .andExpect(jsonPath("$.foraDoRaio").value(1));
+        mvc.perform(com(bia, post("/api/v1/bicos/" + id + "/aceitar")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.codigo").value("fora_do_raio"));
+        mvc.perform(com(joao, get("/api/v1/bicos/proximos").param("somenteHabilidades", "true")))
+                .andExpect(jsonPath("$.itens.length()").value(1))
+                .andExpect(jsonPath("$.itens[0].endereco").doesNotExist())
+                .andExpect(jsonPath("$.itens[0].fornecedor.telefone").doesNotExist())
+                .andExpect(jsonPath("$.itens[0].acoes[0]").value("aceitar"));
+
+        // admin muda a taxa: o bico já publicado mantém 12% + 5%
+        mvc.perform(com(admin, put("/api/v1/admin/taxas")).content("{\"comissaoPrestadorPct\":20,\"taxaContratantePct\":10}"))
+                .andExpect(status().isOk());
+        mvc.perform(com(forn, get("/api/v1/bicos/" + id)))
+                .andExpect(jsonPath("$.comissaoPrestadorPct").value(12.0))
+                .andExpect(jsonPath("$.split.plataformaCentavos").value(4590));
+        mvc.perform(com(forn, get("/api/v1/admin/painel"))).andExpect(status().isForbidden());
+
+        // aceite reserva, mas só vira ACEITO depois do pagamento
+        mvc.perform(com(joao, post("/api/v1/bicos/" + id + "/aceitar")))
+                .andExpect(jsonPath("$.status").value("AGUARDANDO_PAGAMENTO"))
+                .andExpect(jsonPath("$.endereco").doesNotExist());
+        mvc.perform(com(joao, post("/api/v1/bicos/" + id + "/concluir")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("status_invalido"));
+        mvc.perform(com(forn, get("/api/v1/bicos/" + id)))
+                .andExpect(jsonPath("$.acoes").value(org.hamcrest.Matchers.hasItems("pagar", "recusar_prestador", "cancelar")));
+
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/pagamento")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("RETIDO"))
+                .andExpect(jsonPath("$.valorTotalCentavos").value(28350))
+                .andExpect(jsonPath("$.repasseCentavos").value(23760));
+        mvc.perform(com(joao, get("/api/v1/bicos/" + id)))
+                .andExpect(jsonPath("$.status").value("ACEITO"))
+                .andExpect(jsonPath("$.endereco").value("Rua Domingos de Morais, 100"))
+                .andExpect(jsonPath("$.fornecedor.telefone").value("5511988881020"))
+                .andExpect(jsonPath("$.acoes[0]").value("concluir"));
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/cancelar")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("cancelamento_indisponivel"));
+
+        mvc.perform(com(joao, post("/api/v1/bicos/" + id + "/concluir"))).andExpect(jsonPath("$.status").value("CONCLUIDO"));
+        mvc.perform(com(joao, post("/api/v1/bicos/" + id + "/confirmar")).content("{\"nota\":5}")).andExpect(status().isForbidden());
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/confirmar")).content("{\"nota\":5,\"comentario\":\"Rápido e caprichoso\"}"))
+                .andExpect(jsonPath("$.status").value("PAGO"))
+                .andExpect(jsonPath("$.nota").value(5));
+        mvc.perform(com(forn, get("/api/v1/bicos/" + id + "/pagamento"))).andExpect(jsonPath("$.status").value("LIBERADO"));
+
+        mvc.perform(com(joao, get("/api/v1/prestadores/me")))
+                .andExpect(jsonPath("$.reputacao.media").value(5.0))
+                .andExpect(jsonPath("$.reputacao.avaliacoes").value(1));
+        mvc.perform(com(joao, get("/api/v1/bicos/meus"))).andExpect(jsonPath("$.itens.length()").value(1));
+        mvc.perform(com(admin, get("/api/v1/admin/painel")))
+                .andExpect(jsonPath("$.comissaoRealizadaCentavos").value(4590))
+                .andExpect(jsonPath("$.volumeTransacionadoCentavos").value(28350))
+                .andExpect(jsonPath("$.bicosPorStatus.PAGO").value(1));
+    }
+
+    @Test
+    void desistirDevolveOBicoParaAbertoECancelarEncerra() throws Exception {
+        String forn = cadastrar("11977770001", "FORNECEDOR", "Carla Souza");
+        String rafa = cadastrar("11977770002", "PRESTADOR", "Rafa Santos");
+        definirArea(rafa, VILA_MARIANA, 5);
+        String id = JsonPath.read(mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico()))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/aceitar"))).andExpect(jsonPath("$.status").value("AGUARDANDO_PAGAMENTO"));
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/desistir")))
+                .andExpect(jsonPath("$.status").value("ABERTO"))
+                .andExpect(jsonPath("$.prestador").doesNotExist());
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/aceitar"))).andExpect(status().isOk());
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/cancelar"))).andExpect(jsonPath("$.status").value("CANCELADO"));
+        mvc.perform(com(rafa, get("/api/v1/bicos/" + id))).andExpect(status().isOk());
+    }
+
+    @Test
+    void loginRefreshERevogacaoPorReuso() throws Exception {
+        mvc.perform(get("/api/v1/me")).andExpect(status().isUnauthorized());
+
+        mvc.perform(json(post("/api/v1/auth/otp")).content("{\"telefone\":\"11944440000\"}")).andExpect(status().isAccepted());
+        mvc.perform(json(post("/api/v1/auth/otp")).content("{\"telefone\":\"11944440000\"}")).andExpect(status().isTooManyRequests());
+        mvc.perform(json(post("/api/v1/auth/token")).content("{\"telefone\":\"11944440000\",\"codigo\":\"000000\"}"))
+                .andExpect(status().isUnauthorized());
+        String codigo = otp.codigos.get("5511944440000");
+        String r1 = mvc.perform(json(post("/api/v1/auth/token")).content("{\"telefone\":\"11944440000\",\"codigo\":\"" + codigo + "\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        // código já usado não serve de novo
+        mvc.perform(json(post("/api/v1/auth/token")).content("{\"telefone\":\"11944440000\",\"codigo\":\"" + codigo + "\"}"))
+                .andExpect(status().isUnauthorized());
+
+        String rt1 = JsonPath.read(r1, "$.refreshToken");
+        mvc.perform(com(JsonPath.read(r1, "$.accessToken"), get("/api/v1/me")))
+                .andExpect(jsonPath("$.cadastroCompleto").value(false));
+
+        String r2 = mvc.perform(json(post("/api/v1/auth/refresh")).content("{\"refreshToken\":\"" + rt1 + "\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String rt2 = JsonPath.read(r2, "$.refreshToken");
+        // reuso do token antigo derruba a família inteira
+        mvc.perform(json(post("/api/v1/auth/refresh")).content("{\"refreshToken\":\"" + rt1 + "\"}")).andExpect(status().isUnauthorized());
+        mvc.perform(json(post("/api/v1/auth/refresh")).content("{\"refreshToken\":\"" + rt2 + "\"}")).andExpect(status().isUnauthorized());
+
+        String at = JsonPath.read(r1, "$.accessToken");
+        mvc.perform(com(at, post("/api/v1/me/cadastro")).content("{\"tipo\":\"ADMIN\",\"nome\":\"X\",\"consentimento\":true}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(com(at, post("/api/v1/me/cadastro")).content("{\"tipo\":\"PRESTADOR\",\"nome\":\"X\",\"consentimento\":false}"))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    // ----- apoio -----
+
+    record Sessao(String accessToken, String refreshToken) {}
+
+    Sessao entrar(String telefone) throws Exception {
+        mvc.perform(json(post("/api/v1/auth/otp")).content("{\"telefone\":\"" + telefone + "\"}")).andExpect(status().isAccepted());
+        String codigo = otp.codigos.get("55" + telefone);
+        String r = mvc.perform(json(post("/api/v1/auth/token")).content("{\"telefone\":\"" + telefone + "\",\"codigo\":\"" + codigo + "\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return new Sessao(JsonPath.read(r, "$.accessToken"), JsonPath.read(r, "$.refreshToken"));
+    }
+
+    String cadastrar(String telefone, String tipo, String nome) throws Exception {
+        String at = entrar(telefone).accessToken;
+        mvc.perform(com(at, post("/api/v1/me/cadastro"))
+                        .content("{\"tipo\":\"" + tipo + "\",\"nome\":\"" + nome + "\",\"consentimento\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cadastroCompleto").value(true));
+        return at;
+    }
+
+    void definirArea(String at, double[] ponto, int raio) throws Exception {
+        mvc.perform(com(at, put("/api/v1/prestadores/me/area"))
+                        .content("{\"lat\":" + ponto[0] + ",\"lng\":" + ponto[1] + ",\"raioKm\":" + raio + "}"))
+                .andExpect(status().isOk());
+    }
+
+    String novoBico() {
+        return """
+                {"categoriaId":"entulho","titulo":"Tirar entulho do terreno dos fundos","descricao":"Restos de reforma.",
+                 "quantidade":3,"ajustePct":0,"data":"%s","lat":%s,"lng":%s,"cep":"04010000",
+                 "bairro":"Vila Mariana","cidade":"São Paulo","endereco":"Rua Domingos de Morais, 100"}
+                """.formatted(LocalDate.now().plusDays(3), VILA_MARIANA[0], VILA_MARIANA[1]);
+    }
+
+    static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder b) {
+        return b.contentType(MediaType.APPLICATION_JSON);
+    }
+
+    static MockHttpServletRequestBuilder com(String token, MockHttpServletRequestBuilder b) {
+        return json(b).header("Authorization", "Bearer " + token);
+    }
+}

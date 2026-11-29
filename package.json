@@ -1,0 +1,9 @@
+{
+  "name": "bikinho",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "api:contrato": "curl -sf http://localhost:8081/api/v1/openapi.json | python3 -m json.tool > packages/api-client/openapi.json && pnpm --filter @bikinho/api-client gerar",
+    "portal": "pnpm --filter @bikinho/portal dev"
+  }
+}

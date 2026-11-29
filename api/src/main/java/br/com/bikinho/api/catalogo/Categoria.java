@@ -1,0 +1,40 @@
+package br.com.bikinho.api.catalogo;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "categoria")
+public class Categoria {
+
+    @Id
+    private String id;
+    private String nome;
+    private String unidade;
+    private long precoUnidadeCentavos;
+    private long minimoCentavos;
+    private boolean ativa = true;
+
+    protected Categoria() {}
+
+    public Categoria(String id, String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos) {
+        this.id = id;
+        atualizar(nome, unidade, precoUnidadeCentavos, minimoCentavos, true);
+    }
+
+    public void atualizar(String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos, boolean ativa) {
+        this.nome = nome;
+        this.unidade = unidade;
+        this.precoUnidadeCentavos = precoUnidadeCentavos;
+        this.minimoCentavos = minimoCentavos;
+        this.ativa = ativa;
+    }
+
+    public String getId() { return id; }
+    public String getNome() { return nome; }
+    public String getUnidade() { return unidade; }
+    public long getPrecoUnidadeCentavos() { return precoUnidadeCentavos; }
+    public long getMinimoCentavos() { return minimoCentavos; }
+    public boolean isAtiva() { return ativa; }
+}
