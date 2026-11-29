@@ -46,7 +46,7 @@ bikinho:
     max-tentativas: 5
     intervalo-reenvio: 60s
   admin-telefones: ${BIKINHO_ADMIN_TELEFONES:}
-  cors-origens: ${BIKINHO_CORS_ORIGENS:http://localhost:5173}
+  cors-origens: ${BIKINHO_CORS_ORIGENS:http://localhost:5173,http://localhost:8082}
   # Sem contestação nesse prazo após "concluído", o bico é confirmado automaticamente.
   confirmacao-automatica: 48h
   pagamento:

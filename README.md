@@ -12,7 +12,7 @@ Marketplace de bicos de bairro: o fornecedor publica, o prestador do raio aceita
 | `api/` | Java 21 + Spring Boot 4, PostgreSQL + PostGIS, Flyway | Fase 1 pronta |
 | `packages/api-client/` | `openapi.json` + cliente tipado (openapi-fetch) usado pelo portal e pelo app | Contrato v1 |
 | `portal/` | React + TypeScript (Vite), visual sóbrio com o passarinho | Fornecedor, prestador e admin prontos |
-| `app/` | React Native + Expo | A fazer |
+| `app/` | React Native + Expo (SDK 58, expo-router) | App do prestador: bicos perto, trabalhos, perfil |
 | `infra/` | Docker Compose local | Pronto |
 
 ## Rodar localmente
@@ -36,6 +36,18 @@ pnpm api:contrato      # depois de mudar a API: atualiza openapi.json e os tipos
 
 Identidade visual: [Bikinho — Logo e identidade, direção Passarinho](https://claude.ai/artifact/M4LQCzZikgvqkaEP1vfyw3#page-passarinho).
 O portal mantém o passarinho e o lema, mas com paleta mais contida (29/11/2026): papel `#F6F4EF`, tinta `#1D1C1A`, laranja queimado `#C4470F` como única cor de ação; verde, âmbar e azul só nos status. Títulos em Bricolage Grotesque, texto em Hanken Grotesk. Tokens em `portal/src/estilos.css`.
+
+### App do prestador
+
+```bash
+pnpm app               # Metro na porta 8082 (a 8081 é da API); "w" abre no navegador, QR code abre no Expo Go
+```
+
+- O app fala direto com a API. No celular físico, aponte para o IP da sua máquina:
+  `EXPO_PUBLIC_API_URL=http://192.168.x.x:8081 pnpm app`. O emulador Android usa `10.0.2.2` sozinho.
+- A sessão usa o refresh token rotativo guardado no SecureStore (na web de desenvolvimento, no localStorage).
+- Só o prestador usa o app; contratante e admin veem um aviso para usar o portal.
+- Mesmos tokens visuais do portal, em `app/src/tema.ts`.
 
 Testes (precisam de Docker para o Testcontainers):
 

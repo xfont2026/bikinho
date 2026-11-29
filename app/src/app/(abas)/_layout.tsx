@@ -1,0 +1,29 @@
+import { Tabs } from "expo-router";
+import { IconeAba } from "@/componentes/icones";
+import { useMeusBicos } from "@/prestador";
+import { cor, fonte } from "@/tema";
+
+export default function Abas() {
+  // Selo na aba: trabalhos em que é a sua vez (marcar concluído).
+  const meus = useMeusBicos();
+  const pendentes = (meus.data?.itens ?? []).filter((b) => (b.acoes ?? []).includes("concluir")).length;
+
+  return (
+    <Tabs screenOptions={{
+      headerShown: false,
+      tabBarActiveTintColor: cor.tinta,
+      tabBarInactiveTintColor: cor.suave,
+      tabBarStyle: { backgroundColor: cor.superficie, borderTopColor: cor.linha },
+      tabBarLabelStyle: { fontFamily: fonte.medio, fontSize: 12 },
+      tabBarBadgeStyle: { backgroundColor: cor.destaque, fontFamily: fonte.forte, fontSize: 11 },
+      sceneStyle: { backgroundColor: cor.papel },
+    }}>
+      <Tabs.Screen name="index" options={{ title: "Bicos perto", tabBarIcon: ({ color }) => <IconeAba nome="perto" color={color} /> }} />
+      <Tabs.Screen name="trabalhos" options={{
+        title: "Trabalhos", tabBarBadge: pendentes || undefined,
+        tabBarIcon: ({ color }) => <IconeAba nome="trabalhos" color={color} />,
+      }} />
+      <Tabs.Screen name="perfil" options={{ title: "Perfil", tabBarIcon: ({ color }) => <IconeAba nome="perfil" color={color} /> }} />
+    </Tabs>
+  );
+}

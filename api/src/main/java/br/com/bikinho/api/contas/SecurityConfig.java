@@ -88,7 +88,7 @@ class SecurityConfig {
     }
 
     @Bean
-    CorsConfigurationSource cors(@Value("${bikinho.cors-origens}") List<String> origens) {
+    CorsConfigurationSource corsConfigurationSource(@Value("${bikinho.cors-origens}") List<String> origens) {
         CorsConfiguration c = new CorsConfiguration();
         c.setAllowedOrigins(origens);
         c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
