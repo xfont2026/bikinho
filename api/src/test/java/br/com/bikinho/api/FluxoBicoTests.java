@@ -215,7 +215,9 @@ class FluxoBicoTests {
     void loginRefreshERevogacaoPorReuso() throws Exception {
         mvc.perform(get("/api/v1/me")).andExpect(status().isUnauthorized());
 
-        mvc.perform(json(post("/api/v1/auth/otp")).content("{\"telefone\":\"11944440000\"}")).andExpect(status().isAccepted());
+        // fora do modo de desenvolvimento o código nunca volta na resposta
+        mvc.perform(json(post("/api/v1/auth/otp")).content("{\"telefone\":\"11944440000\"}"))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.codigoDev").doesNotExist());
         mvc.perform(json(post("/api/v1/auth/otp")).content("{\"telefone\":\"11944440000\"}")).andExpect(status().isTooManyRequests());
         mvc.perform(json(post("/api/v1/auth/token")).content("{\"telefone\":\"11944440000\",\"codigo\":\"000000\"}"))
                 .andExpect(status().isUnauthorized());

@@ -14,12 +14,16 @@ export default function Entrar() {
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState<unknown>(null);
   const [enviando, setEnviando] = useState(false);
+  const [codigoDev, setCodigoDev] = useState<string | null>(null);
 
   async function pedirCodigo() {
     setErro(null);
     setEnviando(true);
     try {
-      await dados(api.POST("/api/v1/auth/otp", { body: { telefone } }));
+      const r = await dados(api.POST("/api/v1/auth/otp", { body: { telefone } }));
+      // só vem quando a API roda em modo de desenvolvimento (BIKINHO_OTP_MOSTRAR_CODIGO)
+      setCodigoDev(r?.codigoDev ?? null);
+      setCodigo(r?.codigoDev ?? "");
       setEtapa("codigo");
     } catch (x) {
       setErro(x);
@@ -65,7 +69,7 @@ export default function Entrar() {
         ) : (
           <View style={{ gap: 14 }}>
             <T v="sub">Enviamos 6 números para {telefone}. Vale por 5 minutos.</T>
-            {__DEV__ && <Aviso tipo="info">Em desenvolvimento o código aparece no log da API: docker compose logs api</Aviso>}
+            {codigoDev && <Aviso tipo="info">Modo de desenvolvimento: o código é {codigoDev} e já está preenchido.</Aviso>}
             <Aviso erro={erro} />
             <Campo rotulo="Código" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} autoFocus
               value={codigo} onChangeText={(t) => setCodigo(t.replace(/\D/g, ""))} onSubmitEditing={confirmar}

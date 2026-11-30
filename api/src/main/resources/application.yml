@@ -42,6 +42,9 @@ bikinho:
   otp:
     # "log" escreve o código no log da API (só para desenvolvimento).
     sender: ${BIKINHO_OTP_SENDER:log}
+    # Só desenvolvimento: devolve o código na resposta de /auth/otp para o app e o portal mostrarem na tela.
+    # Só vale junto com sender "log".
+    mostrar-codigo: ${BIKINHO_OTP_MOSTRAR_CODIGO:false}
     ttl: 5m
     max-tentativas: 5
     intervalo-reenvio: 60s

@@ -1,9 +1,11 @@
 package br.com.bikinho.api.contas;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import java.time.Duration;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -26,13 +28,22 @@ class AuthController {
     private final TokenService tokens;
     private final UsuarioRepository usuarios;
     private final boolean cookieSeguro;
+    private final boolean mostrarCodigo;
 
     AuthController(ContaService contas, TokenService tokens, UsuarioRepository usuarios,
-                   @Value("${bikinho.jwt.refresh-cookie-secure}") boolean cookieSeguro) {
+                   @Value("${bikinho.jwt.refresh-cookie-secure}") boolean cookieSeguro,
+                   @Value("${bikinho.otp.mostrar-codigo:false}") boolean mostrarCodigo,
+                   @Value("${bikinho.otp.sender}") String otpSender) {
         this.contas = contas;
         this.tokens = tokens;
         this.usuarios = usuarios;
         this.cookieSeguro = cookieSeguro;
+        // só faz sentido quando o código não sai de verdade (sender "log"); com SMS/WhatsApp, nunca
+        this.mostrarCodigo = mostrarCodigo && "log".equals(otpSender);
+        if (this.mostrarCodigo) {
+            LoggerFactory.getLogger(AuthController.class)
+                    .warn("[DEV] /auth/otp devolve o código na resposta (bikinho.otp.mostrar-codigo). Nunca ligue em produção.");
+        }
     }
 
     record PedidoOtp(@NotBlank String telefone) {}
@@ -41,13 +52,18 @@ class AuthController {
 
     record PedidoRefresh(String refreshToken) {}
 
+    /** codigoDev só vem preenchido no modo de desenvolvimento; em produção a resposta é vazia. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record RespostaOtp(String codigoDev) {}
+
     /** O app guarda o refreshToken no SecureStore; o portal usa o cookie HttpOnly e pode ignorar o campo. */
     record RespostaToken(String accessToken, String tipo, long expiraEm, String refreshToken) {}
 
     @PostMapping("/otp")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    void otp(@Valid @RequestBody PedidoOtp p) {
-        contas.enviarCodigo(p.telefone());
+    RespostaOtp otp(@Valid @RequestBody PedidoOtp p) {
+        String codigo = contas.enviarCodigo(p.telefone());
+        return new RespostaOtp(mostrarCodigo ? codigo : null);
     }
 
     @PostMapping("/token")

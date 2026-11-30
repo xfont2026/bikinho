@@ -761,7 +761,14 @@
                 },
                 "responses": {
                     "202": {
-                        "description": "Accepted"
+                        "description": "Accepted",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RespostaOtp"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1772,6 +1779,14 @@
                 "required": [
                     "telefone"
                 ]
+            },
+            "RespostaOtp": {
+                "type": "object",
+                "properties": {
+                    "codigoDev": {
+                        "type": "string"
+                    }
+                }
             },
             "PerfilPrestadorDto": {
                 "type": "object",

@@ -28,6 +28,7 @@ services:
       BIKINHO_DB_USER: bikinho
       BIKINHO_DB_PASSWORD: bikinho
       BIKINHO_OTP_SENDER: log            # código de login aparece em: docker compose logs api
+      BIKINHO_OTP_MOSTRAR_CODIGO: "true" # e também na tela de login do app e do portal
       BIKINHO_PAGAMENTO_PROVEDOR: fake   # aprova pagamentos sem movimentar dinheiro
       BIKINHO_ADMIN_TELEFONES: ${BIKINHO_ADMIN_TELEFONES:-11900000000}
       BIKINHO_CORS_ORIGENS: http://localhost:5173,http://localhost:8082

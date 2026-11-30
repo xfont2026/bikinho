@@ -733,6 +733,9 @@ export interface components {
         PedidoOtp: {
             telefone: string;
         };
+        RespostaOtp: {
+            codigoDev?: string;
+        };
         PerfilPrestadorDto: {
             area?: components["schemas"]["AreaDto"];
             habilidades?: string[];
@@ -1396,7 +1399,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["RespostaOtp"];
+                };
             };
         };
     };

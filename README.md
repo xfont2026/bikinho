@@ -19,7 +19,7 @@ Marketplace de bicos de bairro: o fornecedor publica, o prestador do raio aceita
 
 ```bash
 cd infra && docker compose up -d --build     # PostGIS em :5433, API em :8081
-docker compose logs -f api                   # o código de login aparece aqui ([DEV] Código de login…)
+docker compose logs -f api                   # código de login: aparece também na própria tela de login (só dev)
 ```
 
 - Swagger: http://localhost:8081/api/v1/docs
@@ -95,7 +95,7 @@ ACEITO ──concluir (prestador)──▶ CONCLUIDO ──confirmar + nota (for
 
 | Item | Hoje | Depois |
 |---|---|---|
-| Envio do código de login | `log` (só dev) | WhatsApp/SMS: nova implementação de `OtpSender` |
+| Envio do código de login | `log` (só dev; com `BIKINHO_OTP_MOSTRAR_CODIGO=true` o código volta na resposta e aparece na tela) | WhatsApp/SMS: nova implementação de `OtpSender` |
 | Gateway de pagamento | `fake` aprova na hora | Mercado Pago, Pagar.me, Asaas ou Iugu: nova implementação de `PagamentoGateway` |
 | Geocodificação | portal usa o centro de 18 bairros de SP ou o GPS do navegador | ViaCEP + geocoder no cadastro |
 | Notificações | log após commit | push, WhatsApp, e-mail |

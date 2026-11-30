@@ -14,13 +14,17 @@ export function Entrada() {
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState<unknown>(null);
   const [enviando, setEnviando] = useState(false);
+  const [codigoDev, setCodigoDev] = useState<string | null>(null);
 
   async function pedirCodigo(e?: FormEvent) {
     e?.preventDefault();
     setErro(null);
     setEnviando(true);
     try {
-      await dados(api.POST("/api/v1/auth/otp", { body: { telefone } }));
+      const r = await dados(api.POST("/api/v1/auth/otp", { body: { telefone } }));
+      // só vem quando a API roda em modo de desenvolvimento (BIKINHO_OTP_MOSTRAR_CODIGO)
+      setCodigoDev(r?.codigoDev ?? null);
+      setCodigo(r?.codigoDev ?? "");
       setEtapa("codigo");
     } catch (x) {
       setErro(x);
@@ -77,8 +81,8 @@ export function Entrada() {
           <form onSubmit={confirmar}>
             <h2>Digite o código</h2>
             <p className="sub">Enviamos 6 números para {telefone}. Vale por 5 minutos.</p>
-            {import.meta.env.DEV && (
-              <div className="aviso info">Em desenvolvimento o código aparece no log da API: <code>docker compose logs api</code></div>
+            {codigoDev && (
+              <div className="aviso info">Modo de desenvolvimento: o código é <b>{codigoDev}</b> e já está preenchido.</div>
             )}
             <AvisoErro erro={erro} />
             <label className="campo">

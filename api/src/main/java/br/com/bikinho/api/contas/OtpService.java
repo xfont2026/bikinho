@@ -31,8 +31,9 @@ public class OtpService {
         this.intervaloReenvio = intervaloReenvio;
     }
 
+    /** Gera, guarda (só o hash) e envia o código. Devolve o código para o modo de desenvolvimento poder mostrá-lo. */
     @Transactional
-    public void enviar(String telefone) {
+    public String enviar(String telefone) {
         repo.findFirstByTelefoneOrderByCriadoEmDesc(telefone)
                 .filter(u -> u.criadoEm.isAfter(Instant.now().minus(intervaloReenvio)))
                 .ifPresent(u -> {
@@ -42,6 +43,7 @@ public class OtpService {
         String codigo = "%06d".formatted(random.nextInt(1_000_000));
         repo.save(new OtpCodigo(telefone, Hashes.sha256(telefone + ":" + codigo), Instant.now().plus(ttl)));
         sender.enviar(telefone, codigo);
+        return codigo;
     }
 
     /** Valida e consome o código. As tentativas erradas são gravadas mesmo quando a validação falha. */
