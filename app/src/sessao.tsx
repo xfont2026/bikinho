@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { useQueryClient } from "@tanstack/react-query";
 import type { Me } from "@bikinho/api-client";
 import { aoMudarToken, api, dados, encerrarSessao, guardarSessao, renovarSessao } from "./api";
+import { esquecerAparelho } from "./notificacoes";
 
 interface Sessao {
   carregando: boolean;
@@ -43,6 +44,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
   }, [atualizarMe]);
 
   const sair = useCallback(async () => {
+    await esquecerAparelho(); // ainda com a sessão válida, para a API saber de quem é o token
     await encerrarSessao();
     qc.clear();
   }, [qc]);

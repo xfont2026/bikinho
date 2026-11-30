@@ -33,7 +33,14 @@
           "locationWhenInUsePermission": "O bikinho usa sua localização para definir de onde você sai para fazer bicos."
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "color": "#C4470F",
+          "defaultChannel": "bicos"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

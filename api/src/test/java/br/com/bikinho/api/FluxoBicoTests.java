@@ -19,9 +19,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Ciclo completo do MVP contra um PostGIS real: cadastro, match por raio, aceite, pagamento, conclusão, confirmação. */
-@SpringBootTest(properties = {"bikinho.otp.sender=teste", "bikinho.admin-telefones=11900000000"})
+@SpringBootTest(properties = {"bikinho.otp.sender=teste", "bikinho.push.sender=teste", "bikinho.admin-telefones=11900000000"})
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, OtpCapturado.class})
+@Import({TestcontainersConfiguration.class, OtpCapturado.class, PushCapturado.class})
 class FluxoBicoTests {
 
     // Coordenadas aproximadas do centro dos bairros (São Paulo)
@@ -31,15 +31,17 @@ class FluxoBicoTests {
 
     @Autowired MockMvc mvc;
     @Autowired OtpCapturado otp;
+    @Autowired PushCapturado push;
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
     @org.junit.jupiter.api.BeforeEach
     void limparBanco() {
         jdbc.sql("""
-                TRUNCATE avaliacao, pagamento, bico_evento, bico, prestador_habilidade, prestador_area,
+                TRUNCATE dispositivo_push, avaliacao, pagamento, bico_evento, bico, prestador_habilidade, prestador_area,
                          refresh_token, otp_codigo, taxa, usuario CASCADE
                 """).update();
         jdbc.sql("INSERT INTO taxa (comissao_prestador_pct, taxa_contratante_pct) VALUES (12, 5)").update();
+        push.enviados.clear();
     }
 
     @Test
@@ -158,6 +160,58 @@ class FluxoBicoTests {
     }
 
     @Test
+    void pushParaOPrestadorNoRaioEAoLongoDoBico() throws Exception {
+        String forn = cadastrar("11977780001", "FORNECEDOR", "Carla Souza");
+        String rafa = cadastrar("11977780002", "PRESTADOR", "Rafa Santos");   // no raio, sem habilidades marcadas
+        String duda = cadastrar("11977780003", "PRESTADOR", "Duda Alves");    // no raio, mas só faz jardim
+        String bia = cadastrar("11977780004", "PRESTADOR", "Bia Lima");       // fora do raio
+        definirArea(rafa, SAUDE, 8);
+        definirArea(duda, VILA_MARIANA, 5);
+        definirArea(bia, PINHEIROS, 4);
+        mvc.perform(com(duda, put("/api/v1/prestadores/me/habilidades")).content("{\"categorias\":[\"jardim\"]}"))
+                .andExpect(status().isOk());
+
+        String tRafa = "ExponentPushToken[rafaAAAAAAAAAAAA]";
+        registrarAparelho(rafa, tRafa);
+        registrarAparelho(duda, "ExponentPushToken[dudaAAAAAAAAAAAA]");
+        registrarAparelho(bia, "ExponentPushToken[biaAAAAAAAAAAAAA]");
+        registrarAparelho(rafa, "ExponentPushToken[MortoAAAAAAAAAAA]");
+        mvc.perform(com(rafa, post("/api/v1/me/dispositivos")).content("{\"token\":\"qualquer coisa\",\"plataforma\":\"android\"}"))
+                .andExpect(status().isBadRequest());
+
+        String id = JsonPath.read(mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico()))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+
+        esperar(() -> push.para(tRafa).size() == 1);
+        var novo = push.para(tRafa).getFirst().push();
+        assertThat(novo.titulo()).isEqualTo("Bico novo a 3,3 km");
+        assertThat(novo.corpo()).isEqualTo("Tirar entulho do terreno dos fundos · R$ 237,60 para você");
+        assertThat(novo.dados()).containsEntry("tela", "perto").containsEntry("bicoId", id);
+        assertThat(push.enviados).extracting(e -> e.token()).doesNotContain(
+                "ExponentPushToken[dudaAAAAAAAAAAAA]", "ExponentPushToken[biaAAAAAAAAAAAAA]");
+        // o Expo disse que o token "Morto" não existe mais: ele sai do banco
+        esperar(() -> jdbc.sql("SELECT count(*) FROM dispositivo_push WHERE token LIKE '%Morto%'").query(Integer.class).single() == 0);
+
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/aceitar"))).andExpect(status().isOk());
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/recusar-prestador"))).andExpect(jsonPath("$.status").value("ABERTO"));
+        esperar(() -> push.para(tRafa).size() == 2);
+        assertThat(push.para(tRafa).get(1).push().titulo()).isEqualTo("O contratante seguiu sem você");
+
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/aceitar"))).andExpect(status().isOk());
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/pagamento"))).andExpect(status().isCreated());
+        esperar(() -> push.para(tRafa).size() == 3);
+        assertThat(push.para(tRafa).get(2).push().titulo()).isEqualTo("Pagamento garantido, pode ir");
+
+        // ao sair, o app remove o token: nada mais chega nesse aparelho
+        mvc.perform(com(rafa, post("/api/v1/me/dispositivos/remover")).content("{\"token\":\"" + tRafa + "\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/concluir"))).andExpect(status().isOk());
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/confirmar")).content("{\"nota\":5}")).andExpect(status().isOk());
+        Thread.sleep(300);
+        assertThat(push.para(tRafa)).hasSize(3);
+    }
+
+    @Test
     void loginRefreshERevogacaoPorReuso() throws Exception {
         mvc.perform(get("/api/v1/me")).andExpect(status().isUnauthorized());
 
@@ -214,6 +268,16 @@ class FluxoBicoTests {
         mvc.perform(com(at, put("/api/v1/prestadores/me/area"))
                         .content("{\"lat\":" + ponto[0] + ",\"lng\":" + ponto[1] + ",\"raioKm\":" + raio + "}"))
                 .andExpect(status().isOk());
+    }
+
+    void registrarAparelho(String at, String token) throws Exception {
+        mvc.perform(com(at, post("/api/v1/me/dispositivos")).content("{\"token\":\"" + token + "\",\"plataforma\":\"android\"}"))
+                .andExpect(status().isNoContent());
+    }
+
+    static void esperar(java.util.function.BooleanSupplier condicao) throws InterruptedException {
+        for (int i = 0; i < 100 && !condicao.getAsBoolean(); i++) Thread.sleep(50);
+        assertThat(condicao.getAsBoolean()).as("condição não atingida em 5 s").isTrue();
     }
 
     String novoBico() {

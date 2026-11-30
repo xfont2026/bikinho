@@ -49,6 +49,20 @@ pnpm app               # Metro na porta 8082 (a 8081 é da API); "w" abre no nav
 - Só o prestador usa o app; contratante e admin veem um aviso para usar o portal.
 - Mesmos tokens visuais do portal, em `app/src/tema.ts`.
 
+#### Notificações push
+
+O prestador recebe aviso de bico novo no raio (quem tem a habilidade, ou quem não marcou nenhuma), pagamento
+garantido, dinheiro liberado, cancelamento e recusa. A API envia pelo serviço de push do Expo
+(`BIKINHO_PUSH_SENDER=expo`, padrão no docker-compose; `log` só registra). Tokens que o Expo diz não existirem mais
+são apagados sozinhos.
+
+Para receber no celular:
+
+1. `cd app && npx eas init`: liga o app a um projeto EAS e grava o `projectId` no `app.json`. Sem ele o app não pede token.
+2. Gere um build de desenvolvimento (`npx eas build --profile development` ou `npx expo run:android`). O Expo Go no
+   Android não recebe push. No Android é preciso configurar as credenciais do FCM no EAS; no iOS, conta Apple paga.
+3. No app, toque em "Ativar avisos" (aparece em Bicos perto e no Perfil).
+
 Testes (precisam de Docker para o Testcontainers):
 
 ```bash

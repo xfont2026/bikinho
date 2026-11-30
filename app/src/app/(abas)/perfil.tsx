@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { api, dados } from "@/api";
 import { BAIRROS, NOMES_BAIRROS } from "@/bairros";
+import { AjustePush } from "@/componentes/AvisosPush";
 import { useToast } from "@/componentes/Toast";
 import { Aviso, Botao, Cartao, Carregando, Chip, T, Tela } from "@/componentes/ui";
 import { telefone } from "@/formato";
@@ -121,6 +122,8 @@ export default function Perfil() {
           })}
         </View>
       </Cartao>
+
+      <AjustePush />
 
       <Botao titulo="Sair da conta" tipo="contorno" onPress={() => sair()} />
     </Tela>

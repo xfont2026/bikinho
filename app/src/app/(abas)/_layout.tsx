@@ -1,9 +1,11 @@
 import { Tabs } from "expo-router";
 import { IconeAba } from "@/componentes/icones";
+import { useAvisosPush } from "@/notificacoes";
 import { useMeusBicos } from "@/prestador";
 import { cor, fonte } from "@/tema";
 
 export default function Abas() {
+  useAvisosPush();
   // Selo na aba: trabalhos em que é a sua vez (marcar concluído).
   const meus = useMeusBicos();
   const pendentes = (meus.data?.itens ?? []).filter((b) => (b.acoes ?? []).includes("concluir")).length;

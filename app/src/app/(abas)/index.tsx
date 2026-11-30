@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, dados } from "@/api";
+import { ConvitePush } from "@/componentes/AvisosPush";
 import { BicoItem } from "@/componentes/BicoItem";
 import { Aviso, Botao, Carregando, Chip, T, Vazio } from "@/componentes/ui";
 import { useCategorias, usePerfilPrestador } from "@/prestador";
@@ -49,6 +50,7 @@ export default function BicosPerto() {
             {filtros.map(([k, l]) => <Chip key={k} titulo={l} ativo={filtro === k} onPress={() => setFiltro(k)} />)}
           </ScrollView>
           <View style={{ paddingHorizontal: 20, gap: 12 }}>
+            <ConvitePush />
             <Aviso erro={proximos.error} />
             {proximos.isLoading ? <Carregando /> : itens.length ? itens.map((b) => <BicoItem key={b.id} bico={b} />) : (
               <Vazio acao={<Botao titulo="Aumentar o raio" tipo="contorno" onPress={() => router.push("/perfil")} />}>

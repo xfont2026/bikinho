@@ -52,3 +52,8 @@ bikinho:
   pagamento:
     # "fake" aprova na hora; troque quando o gateway for escolhido.
     provedor: ${BIKINHO_PAGAMENTO_PROVEDOR:fake}
+  push:
+    # "log" só registra no log; "expo" envia de verdade pelo serviço de push do Expo.
+    sender: ${BIKINHO_PUSH_SENDER:log}
+    # Opcional: só se "enhanced push security" estiver ligado no projeto Expo.
+    expo-access-token: ${BIKINHO_EXPO_ACCESS_TOKEN:}

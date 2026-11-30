@@ -92,6 +92,16 @@ export function Aviso({ erro, children, tipo = "erro" }: { erro?: unknown; child
   );
 }
 
+/** Ponto colorido + texto, o mesmo padrão de status das listas. */
+export function Ponto({ cor: c, texto }: { cor: string; texto: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c }} />
+      <T style={{ fontFamily: fonte.forte, fontSize: 13, color: c }}>{texto}</T>
+    </View>
+  );
+}
+
 export function Carregando() {
   return <View style={{ padding: 32 }}><ActivityIndicator color={cor.tinta} /></View>;
 }

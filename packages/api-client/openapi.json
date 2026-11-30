@@ -282,6 +282,52 @@
                 }
             }
         },
+        "/api/v1/me/dispositivos": {
+            "post": {
+                "tags": [
+                    "dispositivo-controller"
+                ],
+                "operationId": "registrar",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoDispositivo"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/v1/me/dispositivos/remover": {
+            "post": {
+                "tags": [
+                    "dispositivo-controller"
+                ],
+                "operationId": "remover",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoRemocao"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/api/v1/me/cadastro": {
             "post": {
                 "tags": [
@@ -1286,6 +1332,37 @@
                         "type": "boolean"
                     }
                 }
+            },
+            "PedidoDispositivo": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "Expo(nent)?PushToken\\[[A-Za-z0-9_-]{10,160}]"
+                    },
+                    "plataforma": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "ios|android"
+                    }
+                },
+                "required": [
+                    "plataforma",
+                    "token"
+                ]
+            },
+            "PedidoRemocao": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "token"
+                ]
             },
             "PedidoCadastro": {
                 "type": "object",
