@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, dados } from "@/api";
 import { ConvitePush } from "@/componentes/AvisosPush";
 import { BicoItem } from "@/componentes/BicoItem";
+import { useRecebimento } from "@/componentes/Recebimento";
 import { Aviso, Botao, Carregando, Chip, T, Vazio } from "@/componentes/ui";
 import { useCategorias, usePerfilPrestador } from "@/prestador";
 import { cor } from "@/tema";
@@ -16,6 +17,7 @@ export default function BicosPerto() {
   const perfil = usePerfilPrestador();
   const categorias = useCategorias();
   const [filtro, setFiltro] = useState("todos");
+  const recebimento = useRecebimento().data;
   const area = perfil.data?.area;
 
   const proximos = useQuery({
@@ -50,6 +52,11 @@ export default function BicosPerto() {
             {filtros.map(([k, l]) => <Chip key={k} titulo={l} ativo={filtro === k} onPress={() => setFiltro(k)} />)}
           </ScrollView>
           <View style={{ paddingHorizontal: 20, gap: 12 }}>
+            {recebimento?.exigido && !recebimento.conectado && (
+              <Vazio acao={<Botao titulo="Conectar Mercado Pago" pequeno onPress={() => router.push("/perfil")} />}>
+                Para aceitar bicos, conecte sua conta do Mercado Pago no Perfil. É onde o dinheiro cai.
+              </Vazio>
+            )}
             <ConvitePush />
             <Aviso erro={proximos.error} />
             {proximos.isLoading ? <Carregando /> : itens.length ? itens.map((b) => <BicoItem key={b.id} bico={b} />) : (

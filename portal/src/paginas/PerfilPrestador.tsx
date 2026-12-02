@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { api, dados } from "../api";
 import { BAIRROS, bairroMaisProximo, NOMES_BAIRROS } from "../bairros";
 import { AvisoErro } from "../componentes/Erro";
+import { Recebimento } from "../componentes/Recebimento";
 import { Carregando } from "../componentes/Estado";
 import { useToast } from "../componentes/Toast";
 import { telefone } from "../formato";
@@ -59,6 +60,7 @@ export function PerfilPrestador() {
         <h1>{me?.nome}</h1>
         <p className="sub">Prestador · {telefone(me?.telefone)}{rep?.avaliacoes ? ` · ${String(rep.media).replace(".", ",")} ★ em ${rep.avaliacoes} avaliaç${rep.avaliacoes > 1 ? "ões" : "ão"}` : ""}</p>
       </div>
+      <Recebimento />
       {primeiraVez && <div className="aviso info">Primeiro passo: diga de onde você sai e até onde topa ir. Depois os bicos do seu raio aparecem.</div>}
       <div className="duas">
         <form className="painel" onSubmit={salvar}>

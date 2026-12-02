@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { api, dados } from "@/api";
 import { BAIRROS, NOMES_BAIRROS } from "@/bairros";
 import { AjustePush } from "@/componentes/AvisosPush";
+import { Recebimento } from "@/componentes/Recebimento";
 import { useToast } from "@/componentes/Toast";
 import { Aviso, Botao, Cartao, Carregando, Chip, T, Tela } from "@/componentes/ui";
 import { telefone } from "@/formato";
@@ -67,6 +68,8 @@ export default function Perfil() {
   return (
     <Tela titulo={me?.nome ?? "Perfil"}
       sub={`${telefone(me?.telefone)}${rep?.avaliacoes ? `  ·  nota ${String(rep.media).replace(".", ",")} em ${rep.avaliacoes} avaliaç${rep.avaliacoes > 1 ? "ões" : "ão"}` : ""}`}>
+      <Recebimento />
+
       {primeiraVez && <Aviso tipo="info">Primeiro passo: diga de onde você sai e até onde topa ir. Depois os bicos do seu raio aparecem.</Aviso>}
 
       <Cartao style={{ gap: 14 }}>

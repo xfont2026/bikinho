@@ -41,7 +41,7 @@ export function AdminPainel() {
           {porCat.length ? (
             <div className="barras">
               {porCat.map((c) => (
-                <div key={c.categoriaId}><span>{c.nome}</span><i style={{ width: `${((c.bicos ?? 0) / mc) * 100}%`, background: "var(--destaque)" }} /><em>{c.bicos}</em></div>
+                <div key={c.categoriaId}><span>{c.nome}</span><i style={{ width: `${((c.bicos ?? 0) / mc) * 100}%`, background: "var(--bl)" }} /><em>{c.bicos}</em></div>
               ))}
             </div>
           ) : <p className="sub">Nenhum bico publicado ainda.</p>}

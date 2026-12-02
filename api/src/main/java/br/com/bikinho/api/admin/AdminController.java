@@ -7,6 +7,7 @@ import br.com.bikinho.api.catalogo.Taxa;
 import br.com.bikinho.api.catalogo.TaxaRepository;
 import br.com.bikinho.api.comum.ApiException;
 import br.com.bikinho.api.contas.Usuario;
+import br.com.bikinho.api.bicos.BicoService;
 import br.com.bikinho.api.contas.UsuarioAtual;
 import br.com.bikinho.api.contas.UsuarioRepository;
 import jakarta.validation.Valid;
@@ -45,9 +46,11 @@ class AdminController {
     private final TaxaRepository taxas;
     private final UsuarioRepository usuarios;
     private final JdbcClient jdbc;
+    private final BicoService bicos;
 
     AdminController(CatalogoService catalogo, CategoriaRepository categorias, TaxaRepository taxas,
-                    UsuarioRepository usuarios, JdbcClient jdbc) {
+                    UsuarioRepository usuarios, JdbcClient jdbc, BicoService bicos) {
+        this.bicos = bicos;
         this.catalogo = catalogo;
         this.categorias = categorias;
         this.taxas = taxas;
@@ -64,15 +67,22 @@ class AdminController {
     record PedidoTaxa(@NotNull @DecimalMin("0") @DecimalMax("40") BigDecimal comissaoPrestadorPct,
                       @NotNull @DecimalMin("0") @DecimalMax("20") BigDecimal taxaContratantePct) {}
 
-    record CategoriaAdminDto(String id, String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos, boolean ativa) {
+    record CategoriaAdminDto(String id, String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos,
+                             String exemplos, boolean ativa) {
         static CategoriaAdminDto de(Categoria c) {
-            return new CategoriaAdminDto(c.getId(), c.getNome(), c.getUnidade(), c.getPrecoUnidadeCentavos(), c.getMinimoCentavos(), c.isAtiva());
+            return new CategoriaAdminDto(c.getId(), c.getNome(), c.getUnidade(), c.getPrecoUnidadeCentavos(), c.getMinimoCentavos(),
+                    c.getExemplos(), c.isAtiva());
         }
     }
 
     record PedidoCategoria(@Pattern(regexp = "[a-z0-9-]{2,40}") String id, @NotBlank @Size(max = 60) String nome,
-                           @NotBlank @Size(max = 20) String unidade, @Min(0) long precoUnidadeCentavos,
-                           @Min(0) long minimoCentavos, Boolean ativa) {}
+                           @Size(max = 20) String unidade, @Min(0) long precoUnidadeCentavos,
+                           @Min(0) long minimoCentavos, @Size(max = 160) String exemplos, Boolean ativa) {
+        /** Toda categoria é cobrada por hora, a menos que o admin diga outra unidade. */
+        String unidadeOuHora() {
+            return unidade == null || unidade.isBlank() ? "hora" : unidade.trim();
+        }
+    }
 
     record UsuarioAdminDto(UUID id, String tipo, String nome, String telefone, String bairro, BigDecimal raioKm,
                            String status, int bicos, Instant criadoEm) {}
@@ -136,7 +146,7 @@ class AdminController {
 
     @GetMapping("/categorias")
     List<CategoriaAdminDto> categorias() {
-        return categorias.findAllByOrderByNome().stream().map(CategoriaAdminDto::de).toList();
+        return categorias.findAllByOrderByOrdemAscNomeAsc().stream().map(CategoriaAdminDto::de).toList();
     }
 
     @PostMapping("/categorias")
@@ -149,14 +159,14 @@ class AdminController {
         if (categorias.existsById(p.id())) {
             throw ApiException.conflito("categoria_existe", "Já existe uma categoria com esse identificador.");
         }
-        return CategoriaAdminDto.de(categorias.save(new Categoria(p.id(), p.nome(), p.unidade(), p.precoUnidadeCentavos(), p.minimoCentavos())));
+        return CategoriaAdminDto.de(categorias.save(new Categoria(p.id(), p.nome(), p.unidadeOuHora(), p.precoUnidadeCentavos(), p.minimoCentavos(), p.exemplos())));
     }
 
     @PutMapping("/categorias/{id}")
     @Transactional
     CategoriaAdminDto atualizarCategoria(@PathVariable String id, @Valid @RequestBody PedidoCategoria p) {
         Categoria c = categorias.findById(id).orElseThrow(() -> ApiException.naoEncontrado("Categoria"));
-        c.atualizar(p.nome(), p.unidade(), p.precoUnidadeCentavos(), p.minimoCentavos(), p.ativa() == null || p.ativa());
+        c.atualizar(p.nome(), p.unidadeOuHora(), p.precoUnidadeCentavos(), p.minimoCentavos(), p.exemplos(), p.ativa() == null || p.ativa());
         return CategoriaAdminDto.de(c);
     }
 
@@ -179,5 +189,11 @@ class AdminController {
     @Transactional
     void status(@PathVariable UUID id, @Valid @RequestBody PedidoStatus p) {
         usuarios.findById(id).orElseThrow(() -> ApiException.naoEncontrado("Usuário")).setStatus(p.status());
+    }
+
+    /** Suporte: cancela o bico; se o pagamento já foi retido, o contratante é estornado no provedor. */
+    @PostMapping("/bicos/{id}/cancelar")
+    void cancelarBico(@PathVariable UUID id, Authentication auth) {
+        bicos.cancelarPeloSuporte(UsuarioAtual.id(auth), id);
     }
 }

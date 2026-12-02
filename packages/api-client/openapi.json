@@ -264,6 +264,17 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "name": "parametros",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
                     }
                 ],
                 "requestBody": {
@@ -278,6 +289,37 @@
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/v1/prestadores/me/recebimento/conectar": {
+            "post": {
+                "tags": [
+                    "recebimento-controller"
+                ],
+                "operationId": "conectar",
+                "parameters": [
+                    {
+                        "name": "destino",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "app"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UrlConexao"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -856,6 +898,30 @@
                 }
             }
         },
+        "/api/v1/admin/bicos/{id}/cancelar": {
+            "post": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "cancelarBico",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/prestadores/me": {
             "get": {
                 "tags": [
@@ -872,6 +938,68 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/api/v1/prestadores/me/recebimento": {
+            "get": {
+                "tags": [
+                    "recebimento-controller"
+                ],
+                "operationId": "situacao",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Situacao"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "recebimento-controller"
+                ],
+                "operationId": "desconectar",
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/v1/pagamentos/conexao/retorno": {
+            "get": {
+                "tags": [
+                    "recebimento-controller"
+                ],
+                "operationId": "retorno",
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "state",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
                     }
                 }
             }
@@ -1306,13 +1434,17 @@
                         "format": "int64",
                         "minimum": 0
                     },
+                    "exemplos": {
+                        "type": "string",
+                        "maxLength": 160,
+                        "minLength": 0
+                    },
                     "ativa": {
                         "type": "boolean"
                     }
                 },
                 "required": [
-                    "nome",
-                    "unidade"
+                    "nome"
                 ]
             },
             "CategoriaAdminDto": {
@@ -1335,8 +1467,19 @@
                         "type": "integer",
                         "format": "int64"
                     },
+                    "exemplos": {
+                        "type": "string"
+                    },
                     "ativa": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "UrlConexao": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string"
                     }
                 }
             },
@@ -1705,6 +1848,13 @@
                     },
                     "pixCopiaECola": {
                         "type": "string"
+                    },
+                    "pixQrBase64": {
+                        "type": "string"
+                    },
+                    "pixExpiraEm": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 }
             },
@@ -1818,6 +1968,24 @@
                     }
                 }
             },
+            "Situacao": {
+                "type": "object",
+                "properties": {
+                    "exigido": {
+                        "type": "boolean"
+                    },
+                    "conectado": {
+                        "type": "boolean"
+                    },
+                    "provedor": {
+                        "type": "string"
+                    },
+                    "conectadoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
             "CategoriaDto": {
                 "type": "object",
                 "properties": {
@@ -1837,6 +2005,9 @@
                     "minimoCentavos": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "exemplos": {
+                        "type": "string"
                     }
                 }
             },

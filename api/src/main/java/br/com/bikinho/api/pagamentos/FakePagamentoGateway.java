@@ -19,9 +19,9 @@ class FakePagamentoGateway implements PagamentoGateway {
     public String provedor() { return "fake"; }
 
     @Override
-    public Cobranca cobrar(Pagamento p, String descricao) {
+    public Cobranca cobrar(Pagamento p, DadosCobranca dados) {
         log.warn("[FAKE] Cobrança aprovada sem movimentar dinheiro: bico {} total {} centavos", p.getBicoId(), p.getValorTotalCentavos());
-        return new Cobranca("fake_" + UUID.randomUUID(), Pagamento.Status.RETIDO, null, null);
+        return new Cobranca("fake_" + UUID.randomUUID(), Pagamento.Status.RETIDO, null, null, null, null);
     }
 
     @Override
@@ -35,7 +35,7 @@ class FakePagamentoGateway implements PagamentoGateway {
     }
 
     @Override
-    public Optional<EventoWebhook> interpretar(Map<String, String> cabecalhos, String corpo) {
+    public Optional<EventoWebhook> interpretar(Map<String, String> cabecalhos, Map<String, String> parametros, String corpo) {
         return Optional.empty();
     }
 }

@@ -3,7 +3,10 @@ import { useRef, useState } from "react";
 import type { Bico, TipoUsuario } from "@bikinho/api-client";
 import { api, dados } from "../api";
 import { data, km, plural, reais, ROTULO_STATUS, telefone } from "../formato";
+import { ErroApi } from "@bikinho/api-client";
 import { mensagemDeErro } from "./Erro";
+import { PagamentoPix } from "./PagamentoPix";
+import { IconeCategoria } from "./IconeCategoria";
 import { useToast } from "./Toast";
 
 type Acao = "aceitar" | "desistir" | "recusar_prestador" | "cancelar" | "pagar" | "concluir" | "confirmar";
@@ -11,8 +14,8 @@ type Acao = "aceitar" | "desistir" | "recusar_prestador" | "cancelar" | "pagar" 
 const BOTAO: Record<Acao, { rotulo: string; classe: string; ok: string }> = {
   aceitar: { rotulo: "Quero fazer", classe: "bico", ok: "Bico reservado! Agora o contratante paga para confirmar." },
   pagar: { rotulo: "Pagar e confirmar", classe: "bico", ok: "Pagamento retido. O prestador já pode começar." },
-  concluir: { rotulo: "Marcar concluído", classe: "", ok: "Enviado para o contratante confirmar." },
-  confirmar: { rotulo: "Confirmar e avaliar", classe: "bico", ok: "Pagamento liberado. Obrigado pela avaliação!" },
+  concluir: { rotulo: "Marcar concluído", classe: "azul", ok: "Enviado para o contratante confirmar." },
+  confirmar: { rotulo: "Confirmar e avaliar", classe: "azul", ok: "Pagamento liberado. Obrigado pela avaliação!" },
   recusar_prestador: { rotulo: "Recusar prestador", classe: "contorno", ok: "Prestador liberado. O bico voltou a ficar aberto." },
   desistir: { rotulo: "Desistir", classe: "contorno", ok: "Você desistiu. O bico voltou a ficar aberto." },
   cancelar: { rotulo: "Cancelar", classe: "perigo", ok: "Bico cancelado." },
@@ -38,11 +41,19 @@ export function BicoCard({ bico, perfil }: { bico: Bico; perfil: TipoUsuario }) 
   const dlg = useRef<HTMLDialogElement>(null);
   const [nota, setNota] = useState(5);
   const [comentario, setComentario] = useState("");
+  const [pix, setPix] = useState(false);
 
   const m = useMutation({
     mutationFn: (v: { acao: Acao; corpo?: { nota: number; comentario?: string } }) => executar(bico.id!, v.acao, v.corpo),
-    onSuccess: (_r, v) => { toast(BOTAO[v.acao].ok); dlg.current?.close(); qc.invalidateQueries({ queryKey: ["bicos"] }); },
-    onError: (e) => toast(mensagemDeErro(e)),
+    onSuccess: (r, v) => {
+      // Pix: o pagamento nasce pendente; a confirmação chega pelo webhook enquanto o QR fica aberto
+      if (v.acao === "pagar" && (r as { status?: string }).status === "PENDENTE") { setPix(true); return; }
+      toast(BOTAO[v.acao].ok); dlg.current?.close(); qc.invalidateQueries({ queryKey: ["bicos"] });
+    },
+    onError: (e, v) => {
+      if (v.acao === "pagar" && e instanceof ErroApi && e.problema.codigo === "pagamento_em_andamento") { setPix(true); return; }
+      toast(mensagemDeErro(e));
+    },
   });
 
   const acoes = (bico.acoes ?? []).filter((a): a is Acao => a in BOTAO);
@@ -57,23 +68,35 @@ export function BicoCard({ bico, perfil }: { bico: Bico; perfil: TipoUsuario }) 
   const contato = perfil === "PRESTADOR" ? bico.fornecedor?.telefone : perfil === "FORNECEDOR" ? bico.prestador?.telefone : undefined;
 
   return (
-    <article className="bico-linha">
-      <div className="info">
-        <div className="titulo">
+    <article className="ticket">
+      <div className="cab">
+        <IconeCategoria id={bico.categoria?.id} />
+        <div>
           <h3>{bico.titulo}</h3>
-          {bico.status && <span className={`status ${bico.status}`}>{ROTULO_STATUS[bico.status]}</span>}
+          <div className="cat">{bico.categoria?.nome} · {String(qtd).replace(".", ",")} {unidade}</div>
         </div>
-        <div className="meta">
-          <span>{bico.categoria?.nome}, {String(qtd).replace(".", ",")} {unidade}</span>
-          <span>{bico.bairro}{bico.distanciaKm != null && <>, <b>a {km(bico.distanciaKm)}</b></>}</span>
-          <span>para {data(bico.data)}</span>
-          {perfil !== "FORNECEDOR" && bico.fornecedor && <span>{bico.fornecedor.nome}</span>}
-          {perfil !== "PRESTADOR" && bico.prestador && <span>com {bico.prestador.nome}</span>}
-          {bico.nota != null && <span>nota {bico.nota}/5</span>}
-        </div>
-        {bico.descricao && <p className="desc">{bico.descricao}</p>}
       </div>
-      <div className="lado">
+      {bico.descricao && <p className="desc">{bico.descricao}</p>}
+      <div className="meta">
+        <span>{bico.bairro}{bico.distanciaKm != null && <> · <b>a {km(bico.distanciaKm)}</b></>}</span>
+        <span>{data(bico.data)}</span>
+        {bico.status && <span className={`status ${bico.status}`}>{ROTULO_STATUS[bico.status]}</span>}
+      </div>
+      {(bico.fornecedor || bico.prestador || bico.nota != null) && (
+        <div className="meta fraca">
+          {perfil !== "FORNECEDOR" && bico.fornecedor && <span>Por {bico.fornecedor.nome}</span>}
+          {perfil !== "PRESTADOR" && bico.prestador && <span>Prestador: {bico.prestador.nome}</span>}
+          {bico.nota != null && <span>★ {bico.nota}/5</span>}
+        </div>
+      )}
+      {bico.endereco && (bico.status === "ACEITO" || bico.status === "CONCLUIDO") && (
+        <div className="contato">
+          <div><span>Endereço: </span><b>{bico.endereco}</b></div>
+          {contato && <div><span>WhatsApp: </span><b>{telefone(contato)}</b></div>}
+        </div>
+      )}
+      <div className="picote" />
+      <div className="rodape">
         <div className="preco">{reais(valor)}<small>{legenda}</small></div>
         {acoes.length > 0 && (
           <div className="acoes">
@@ -86,12 +109,8 @@ export function BicoCard({ bico, perfil }: { bico: Bico; perfil: TipoUsuario }) 
           </div>
         )}
       </div>
-      {bico.endereco && (bico.status === "ACEITO" || bico.status === "CONCLUIDO") && (
-        <div className="contato">
-          <div><span>Endereço </span><b>{bico.endereco}</b></div>
-          {contato && <div><span>WhatsApp </span><b>{telefone(contato)}</b></div>}
-        </div>
-      )}
+
+      {acoes.includes("pagar") && <PagamentoPix bicoId={bico.id!} aberto={pix} onFechar={() => setPix(false)} />}
 
       {acoes.includes("confirmar") && (
         <dialog ref={dlg} aria-labelledby={`conf-${bico.id}`}>
@@ -114,7 +133,7 @@ export function BicoCard({ bico, perfil }: { bico: Bico; perfil: TipoUsuario }) 
           </label>
           <div className="acoes">
             <button type="button" className="btn contorno" onClick={() => dlg.current?.close()}>Voltar</button>
-            <button type="button" className="btn bico" disabled={m.isPending}
+            <button type="button" className="btn azul" disabled={m.isPending}
               onClick={() => m.mutate({ acao: "confirmar", corpo: { nota, comentario: comentario.trim() || undefined } })}>
               Confirmar e liberar pagamento
             </button>

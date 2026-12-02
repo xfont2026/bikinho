@@ -35,7 +35,7 @@ pnpm api:contrato      # depois de mudar a API: atualiza openapi.json e os tipos
 ```
 
 Identidade visual: [Bikinho — Logo e identidade, direção Passarinho](https://claude.ai/artifact/M4LQCzZikgvqkaEP1vfyw3#page-passarinho).
-O portal mantém o passarinho e o lema, mas com paleta mais contida (29/11/2026): papel `#F6F4EF`, tinta `#1D1C1A`, laranja queimado `#C4470F` como única cor de ação; verde, âmbar e azul só nos status. Títulos em Bricolage Grotesque, texto em Hanken Grotesk. Tokens em `portal/src/estilos.css`.
+O portal segue o layout do [protótipo do MVP](https://claude.ai/artifact/Sct7jD912RFYDpeP6KSmm6) com o passarinho como logo (30/11/2026): base clara e neutra com a tangerina `#FF6A2B` só de acento (botão principal, aba ativa, ícones, bico do passarinho), tinta `#1D1B2E`, azul `#2F6BFF` de acento, bicos como tickets com picote, Archivo nos títulos e Inter no texto, tema claro e escuro. Tokens em `portal/src/estilos.css`.
 
 ### App do prestador
 
@@ -77,6 +77,43 @@ docker run --rm -v "$PWD/api":/w -v bikinho-m2:/root/.m2 -v /var/run/docker.sock
   -w /w maven:3.9-eclipse-temurin-21 ./mvnw test
 ```
 
+## Pagamentos (Mercado Pago)
+
+`BIKINHO_PAGAMENTO_PROVEDOR=fake` (padrão) aprova na hora sem dinheiro. Com `mercadopago`:
+
+- **O prestador conecta a conta dele** (OAuth) no Perfil, no app ou no portal. Sem isso não aceita bicos (`recebimento_pendente`).
+- **O contratante paga por Pix** com QR Code/copia-e-cola na tela, válido por 30 min. O pagamento é criado com o token do
+  prestador e a comissão do Bikinho vai em `application_fee` (split): **o dinheiro cai na conta do prestador quando o Pix é pago**.
+- O webhook (`/api/v1/webhooks/pagamentos/mercadopago`) tem a assinatura `x-signature` conferida; o status vem sempre de uma
+  consulta ao MP. Pix pago depois de vencer, ou para um bico que já foi cancelado, é estornado sozinho.
+- Os tokens do prestador ficam cifrados no banco (AES-GCM, chave `BIKINHO_CRIPTO_CHAVE`) e são renovados antes de vencer.
+
+Em aberto: **não há retenção até a confirmação** no split padrão (estamos consultando o Mercado Pago). A tarifa do MP sai da
+parte do prestador, e o estorno depende de haver saldo na conta dele.
+
+Para testar no sandbox:
+
+1. Em [Mercado Pago Developers](https://www.mercadopago.com.br/developers/panel/app), crie uma aplicação do tipo marketplace e
+   pegue as credenciais **de teste**. Crie usuários de teste (um vendedor para o prestador, um comprador para o contratante).
+2. Exponha a API com HTTPS público (ex.: `cloudflared tunnel --url http://localhost:8081`) e cadastre na aplicação:
+   - URL de redirecionamento: `https://SEU-TUNEL/api/v1/pagamentos/conexao/retorno`
+   - Webhook (evento "Pagamentos"): `https://SEU-TUNEL/api/v1/webhooks/pagamentos/mercadopago`, e copie a assinatura secreta.
+3. Num `infra/.env` (fora do Git), defina e suba de novo a API:
+
+```bash
+BIKINHO_PAGAMENTO_PROVEDOR=mercadopago
+BIKINHO_MP_CLIENT_ID=...            # client id da aplicação
+BIKINHO_MP_CLIENT_SECRET=...        # client secret de teste
+BIKINHO_MP_WEBHOOK_SECRET=...       # assinatura secreta do webhook
+BIKINHO_MP_REDIRECT_URI=https://SEU-TUNEL/api/v1/pagamentos/conexao/retorno
+BIKINHO_MP_NOTIFICATION_URL=https://SEU-TUNEL/api/v1/webhooks/pagamentos/mercadopago
+BIKINHO_MP_TOKEN_TESTE=true          # só no sandbox: prestador conecta um usuário de teste (token em modo teste)
+BIKINHO_MP_SEM_COMISSAO=false        # só em teste com a própria conta da aplicação como prestador; nunca em produção
+BIKINHO_CRIPTO_CHAVE=...            # texto aleatório longo; não mude depois de conectar contas
+```
+
+O contratante precisa de e-mail cadastrado (em Conta) para gerar o Pix.
+
 ## Ciclo do bico
 
 ```
@@ -96,7 +133,7 @@ ACEITO ──concluir (prestador)──▶ CONCLUIDO ──confirmar + nota (for
 | Item | Hoje | Depois |
 |---|---|---|
 | Envio do código de login | `log` (só dev; com `BIKINHO_OTP_MOSTRAR_CODIGO=true` o código volta na resposta e aparece na tela) | WhatsApp/SMS: nova implementação de `OtpSender` |
-| Gateway de pagamento | `fake` aprova na hora | Mercado Pago, Pagar.me, Asaas ou Iugu: nova implementação de `PagamentoGateway` |
+| Gateway de pagamento | `fake` aprova na hora; `mercadopago` pronto para o sandbox (ver "Pagamentos") | retenção até a confirmação (consultar o Mercado Pago) |
 | Geocodificação | portal usa o centro de 18 bairros de SP ou o GPS do navegador | ViaCEP + geocoder no cadastro |
 | Notificações | log após commit | push, WhatsApp, e-mail |
 | Cancelamento após pagamento | bloqueado (409) | regras de contestação |

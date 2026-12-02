@@ -58,9 +58,11 @@ export function Entrada() {
           </p>
         </div>
         <ol className="como" aria-label="Como funciona">
-          <li><b>Publica</b>Diz o que precisa e vê o preço na hora.</li>
-          <li><b>Alguém perto aceita</b>Você paga e o valor fica guardado.</li>
-          <li><b>Confirma e libera</b>Serviço feito, o prestador recebe.</li>
+          <li>Publica</li>
+          <li>Alguém perto aceita</li>
+          <li>Executa</li>
+          <li>Você confirma</li>
+          <li>Pagamento liberado</li>
         </ol>
       </section>
 

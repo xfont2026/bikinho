@@ -26,14 +26,14 @@ export function MeusTrabalhos() {
         <p className="sub">O que você aceitou, o que está fazendo e quanto já entrou no bolso.</p>
       </div>
       <div className="indicadores">
-        <div className="indicador"><div className="v">{reais(recebido)}</div><div className="l">Recebido</div></div>
+        <div className="indicador destaque"><div className="v">{reais(recebido)}</div><div className="l">Recebido</div></div>
         <div className="indicador"><div className="v">{l.filter((b) => b.status === "ACEITO").length}</div><div className="l">Para fazer</div></div>
         <div className="indicador"><div className="v">{l.filter((b) => b.status === "AGUARDANDO_PAGAMENTO").length}</div><div className="l">Aguardando pagamento</div></div>
         <div className="indicador"><div className="v">{rep?.media != null ? `${String(rep.media).replace(".", ",")} ★` : "—"}</div><div className="l">Sua avaliação ({rep?.avaliacoes ?? 0})</div></div>
       </div>
       <AvisoErro erro={q.error} />
       {q.isLoading ? <Carregando /> : l.length ? (
-        <div className="lista">{l.map((b) => <BicoCard key={b.id} bico={b} perfil="PRESTADOR" />)}</div>
+        <div className="grade">{l.map((b) => <BicoCard key={b.id} bico={b} perfil="PRESTADOR" />)}</div>
       ) : (
         <Vazio acao={<Link className="btn bico" to="/bicos">Ver bicos perto</Link>}>Você ainda não pegou nenhum bico.</Vazio>
       )}

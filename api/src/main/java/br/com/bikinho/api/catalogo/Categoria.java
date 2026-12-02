@@ -15,16 +15,19 @@ public class Categoria {
     private long precoUnidadeCentavos;
     private long minimoCentavos;
     private boolean ativa = true;
+    private String exemplos;
+    private int ordem = 100;
 
     protected Categoria() {}
 
-    public Categoria(String id, String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos) {
+    public Categoria(String id, String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos, String exemplos) {
         this.id = id;
-        atualizar(nome, unidade, precoUnidadeCentavos, minimoCentavos, true);
+        atualizar(nome, unidade, precoUnidadeCentavos, minimoCentavos, exemplos, true);
     }
 
-    public void atualizar(String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos, boolean ativa) {
+    public void atualizar(String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos, String exemplos, boolean ativa) {
         this.nome = nome;
+        this.exemplos = exemplos;
         this.unidade = unidade;
         this.precoUnidadeCentavos = precoUnidadeCentavos;
         this.minimoCentavos = minimoCentavos;
@@ -37,4 +40,6 @@ public class Categoria {
     public long getPrecoUnidadeCentavos() { return precoUnidadeCentavos; }
     public long getMinimoCentavos() { return minimoCentavos; }
     public boolean isAtiva() { return ativa; }
+    public String getExemplos() { return exemplos; }
+    public int getOrdem() { return ordem; }
 }

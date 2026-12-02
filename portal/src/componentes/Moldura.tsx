@@ -29,16 +29,6 @@ export function Moldura() {
     <>
       <header className="topo">
         <Marca />
-        <nav className="abas" aria-label="Seções">
-          {ABAS[tipo].map(([para, rotulo]) => (
-            <NavLink key={para} to={para} end>
-              {rotulo}
-              {(para === "/meus-bicos" || para === "/trabalhos") && pendentes > 0 && (
-                <span className="contador" aria-label={`${pendentes} esperando você`}>{pendentes}</span>
-              )}
-            </NavLink>
-          ))}
-        </nav>
         <div className="quem">
           <div style={{ textAlign: "right" }}>
             {me!.nome}
@@ -47,6 +37,16 @@ export function Moldura() {
           <button type="button" className="btn contorno sm" onClick={() => sair()}>Sair</button>
         </div>
       </header>
+      <nav className="abas" aria-label="Seções">
+          {ABAS[tipo].map(([para, rotulo]) => (
+            <NavLink key={para} to={para} end>
+              {rotulo}
+              {(para === "/meus-bicos" || para === "/trabalhos") && pendentes > 0 && (
+                <span className="contador" aria-label={`${pendentes} esperando você`}>{pendentes}</span>
+              )}
+            </NavLink>
+          ))}
+      </nav>
       <main><Outlet /></main>
     </>
   );

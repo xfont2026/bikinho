@@ -53,18 +53,21 @@ class FluxoBicoTests {
 
         definirArea(joao, SAUDE, 8);
         definirArea(bia, PINHEIROS, 4);
-        mvc.perform(com(joao, put("/api/v1/prestadores/me/habilidades")).content("{\"categorias\":[\"entulho\",\"jardim\"]}"))
+        mvc.perform(com(joao, put("/api/v1/prestadores/me/habilidades")).content("{\"categorias\":[\"mudanca\",\"jardim\"]}"))
                 .andExpect(status().isOk());
 
-        // catálogo e estimativa são públicos; R$ 90/m³ × 3 = R$ 270
-        mvc.perform(get("/api/v1/categorias")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(7));
-        mvc.perform(json(post("/api/v1/estimativas")).content("{\"categoriaId\":\"entulho\",\"quantidade\":3,\"ajustePct\":0}"))
+        // catálogo e estimativa são públicos; tudo por hora: R$ 50/h × 3 h = R$ 150
+        mvc.perform(get("/api/v1/categorias")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(17))
+                .andExpect(jsonPath("$[16].id").value("outros"))       // "Outros serviços" sempre por último
+                .andExpect(jsonPath("$[*].unidade").value(org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.is("hora"))));
+        mvc.perform(json(post("/api/v1/estimativas")).content("{\"categoriaId\":\"mudanca\",\"quantidade\":3,\"ajustePct\":0}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.valorCentavos").value(27000))
-                .andExpect(jsonPath("$.split.contratantePagaCentavos").value(28350))
-                .andExpect(jsonPath("$.split.prestadorRecebeCentavos").value(23760))
-                .andExpect(jsonPath("$.split.plataformaCentavos").value(4590));
-        mvc.perform(json(post("/api/v1/estimativas")).content("{\"categoriaId\":\"entulho\",\"quantidade\":3,\"ajustePct\":40}"))
+                .andExpect(jsonPath("$.valorCentavos").value(15000))
+                .andExpect(jsonPath("$.split.contratantePagaCentavos").value(15750))
+                .andExpect(jsonPath("$.split.prestadorRecebeCentavos").value(13200))
+                .andExpect(jsonPath("$.split.plataformaCentavos").value(2550));
+        mvc.perform(json(post("/api/v1/estimativas")).content("{\"categoriaId\":\"mudanca\",\"quantidade\":3,\"ajustePct\":40}"))
                 .andExpect(status().is4xxClientError());
 
         // prestador não publica bico
@@ -73,7 +76,7 @@ class FluxoBicoTests {
         String bicoJson = mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("ABERTO"))
-                .andExpect(jsonPath("$.valorCentavos").value(27000))
+                .andExpect(jsonPath("$.valorCentavos").value(15000))
                 .andExpect(jsonPath("$.acoes[0]").value("cancelar"))
                 .andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(bicoJson, "$.id");
@@ -100,7 +103,7 @@ class FluxoBicoTests {
                 .andExpect(status().isOk());
         mvc.perform(com(forn, get("/api/v1/bicos/" + id)))
                 .andExpect(jsonPath("$.comissaoPrestadorPct").value(12.0))
-                .andExpect(jsonPath("$.split.plataformaCentavos").value(4590));
+                .andExpect(jsonPath("$.split.plataformaCentavos").value(2550));
         mvc.perform(com(forn, get("/api/v1/admin/painel"))).andExpect(status().isForbidden());
 
         // aceite reserva, mas só vira ACEITO depois do pagamento
@@ -115,8 +118,8 @@ class FluxoBicoTests {
         mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/pagamento")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("RETIDO"))
-                .andExpect(jsonPath("$.valorTotalCentavos").value(28350))
-                .andExpect(jsonPath("$.repasseCentavos").value(23760));
+                .andExpect(jsonPath("$.valorTotalCentavos").value(15750))
+                .andExpect(jsonPath("$.repasseCentavos").value(13200));
         mvc.perform(com(joao, get("/api/v1/bicos/" + id)))
                 .andExpect(jsonPath("$.status").value("ACEITO"))
                 .andExpect(jsonPath("$.endereco").value("Rua Domingos de Morais, 100"))
@@ -136,9 +139,13 @@ class FluxoBicoTests {
                 .andExpect(jsonPath("$.reputacao.media").value(5.0))
                 .andExpect(jsonPath("$.reputacao.avaliacoes").value(1));
         mvc.perform(com(joao, get("/api/v1/bicos/meus"))).andExpect(jsonPath("$.itens.length()").value(1));
+        // com o gateway "fake" o prestador não precisa conectar conta para receber
+        mvc.perform(com(joao, get("/api/v1/prestadores/me/recebimento")))
+                .andExpect(jsonPath("$.exigido").value(false)).andExpect(jsonPath("$.provedor").value("fake"));
+        mvc.perform(com(joao, post("/api/v1/prestadores/me/recebimento/conectar"))).andExpect(status().isConflict());
         mvc.perform(com(admin, get("/api/v1/admin/painel")))
-                .andExpect(jsonPath("$.comissaoRealizadaCentavos").value(4590))
-                .andExpect(jsonPath("$.volumeTransacionadoCentavos").value(28350))
+                .andExpect(jsonPath("$.comissaoRealizadaCentavos").value(2550))
+                .andExpect(jsonPath("$.volumeTransacionadoCentavos").value(15750))
                 .andExpect(jsonPath("$.bicosPorStatus.PAGO").value(1));
     }
 
@@ -157,6 +164,26 @@ class FluxoBicoTests {
         mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/aceitar"))).andExpect(status().isOk());
         mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/cancelar"))).andExpect(jsonPath("$.status").value("CANCELADO"));
         mvc.perform(com(rafa, get("/api/v1/bicos/" + id))).andExpect(status().isOk());
+    }
+
+    @Test
+    void depoisDePagoSoOSuporteCancelaEEstornaOContratante() throws Exception {
+        String forn = cadastrar("11977770011", "FORNECEDOR", "Carla Souza");
+        String rafa = cadastrar("11977770012", "PRESTADOR", "Rafa Santos");
+        String admin = entrar("11900000000").accessToken;
+        definirArea(rafa, VILA_MARIANA, 5);
+        String id = JsonPath.read(mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico()))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/aceitar"))).andExpect(status().isOk());
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/pagamento"))).andExpect(status().isCreated());
+
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/cancelar"))).andExpect(status().isConflict());
+        mvc.perform(com(forn, post("/api/v1/admin/bicos/" + id + "/cancelar"))).andExpect(status().isForbidden());
+        mvc.perform(com(admin, post("/api/v1/admin/bicos/" + id + "/cancelar"))).andExpect(status().is2xxSuccessful());
+
+        mvc.perform(com(forn, get("/api/v1/bicos/" + id))).andExpect(jsonPath("$.status").value("CANCELADO"));
+        mvc.perform(com(forn, get("/api/v1/bicos/" + id + "/pagamento"))).andExpect(jsonPath("$.status").value("ESTORNADO"));
+        mvc.perform(com(admin, post("/api/v1/admin/bicos/" + id + "/cancelar"))).andExpect(status().isConflict());
     }
 
     @Test
@@ -185,7 +212,7 @@ class FluxoBicoTests {
         esperar(() -> push.para(tRafa).size() == 1);
         var novo = push.para(tRafa).getFirst().push();
         assertThat(novo.titulo()).isEqualTo("Bico novo a 3,3 km");
-        assertThat(novo.corpo()).isEqualTo("Tirar entulho do terreno dos fundos · R$ 237,60 para você");
+        assertThat(novo.corpo()).isEqualTo("Tirar entulho do terreno dos fundos · R$ 132,00 para você");
         assertThat(novo.dados()).containsEntry("tela", "perto").containsEntry("bicoId", id);
         assertThat(push.enviados).extracting(e -> e.token()).doesNotContain(
                 "ExponentPushToken[dudaAAAAAAAAAAAA]", "ExponentPushToken[biaAAAAAAAAAAAAA]");
@@ -284,7 +311,7 @@ class FluxoBicoTests {
 
     String novoBico() {
         return """
-                {"categoriaId":"entulho","titulo":"Tirar entulho do terreno dos fundos","descricao":"Restos de reforma.",
+                {"categoriaId":"mudanca","titulo":"Tirar entulho do terreno dos fundos","descricao":"Restos de reforma.",
                  "quantidade":3,"ajustePct":0,"data":"%s","lat":%s,"lng":%s,"cep":"04010000",
                  "bairro":"Vila Mariana","cidade":"São Paulo","endereco":"Rua Domingos de Morais, 100"}
                 """.formatted(LocalDate.now().plusDays(3), VILA_MARIANA[0], VILA_MARIANA[1]);

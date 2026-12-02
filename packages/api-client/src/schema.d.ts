@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/prestadores/me/recebimento/conectar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["conectar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/dispositivos": {
         parameters: {
             query?: never;
@@ -388,6 +404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/bicos/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelarBico"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/prestadores/me": {
         parameters: {
             query?: never;
@@ -396,6 +428,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["perfil"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prestadores/me/recebimento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["situacao"];
+        put?: never;
+        post?: never;
+        delete: operations["desconectar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pagamentos/conexao/retorno": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["retorno"];
         put?: never;
         post?: never;
         delete?: never;
@@ -575,11 +639,12 @@ export interface components {
         PedidoCategoria: {
             id?: string;
             nome: string;
-            unidade: string;
+            unidade?: string;
             /** Format: int64 */
             precoUnidadeCentavos?: number;
             /** Format: int64 */
             minimoCentavos?: number;
+            exemplos?: string;
             ativa?: boolean;
         };
         CategoriaAdminDto: {
@@ -590,7 +655,11 @@ export interface components {
             precoUnidadeCentavos?: number;
             /** Format: int64 */
             minimoCentavos?: number;
+            exemplos?: string;
             ativa?: boolean;
+        };
+        UrlConexao: {
+            url?: string;
         };
         PedidoDispositivo: {
             token: string;
@@ -710,6 +779,9 @@ export interface components {
             repasseCentavos?: number;
             checkoutUrl?: string;
             pixCopiaECola?: string;
+            pixQrBase64?: string;
+            /** Format: date-time */
+            pixExpiraEm?: string;
         };
         PedidoConfirmacao: {
             /** Format: int32 */
@@ -747,6 +819,13 @@ export interface components {
             /** Format: int32 */
             avaliacoes?: number;
         };
+        Situacao: {
+            exigido?: boolean;
+            conectado?: boolean;
+            provedor?: string;
+            /** Format: date-time */
+            conectadoEm?: string;
+        };
         CategoriaDto: {
             id?: string;
             nome?: string;
@@ -755,6 +834,7 @@ export interface components {
             precoUnidadeCentavos?: number;
             /** Format: int64 */
             minimoCentavos?: number;
+            exemplos?: string;
         };
         PrestadorNoRaio: {
             /** Format: uuid */
@@ -1013,7 +1093,11 @@ export interface operations {
     };
     webhook: {
         parameters: {
-            query?: never;
+            query: {
+                parametros: {
+                    [key: string]: string;
+                };
+            };
             header?: never;
             path: {
                 provedor: string;
@@ -1032,6 +1116,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    conectar: {
+        parameters: {
+            query?: {
+                destino?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UrlConexao"];
+                };
             };
         };
     };
@@ -1473,6 +1579,26 @@ export interface operations {
             };
         };
     };
+    cancelarBico: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     perfil: {
         parameters: {
             query?: never;
@@ -1490,6 +1616,65 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PerfilPrestadorDto"];
                 };
+            };
+        };
+    };
+    situacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Situacao"];
+                };
+            };
+        };
+    };
+    desconectar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    retorno: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

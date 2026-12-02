@@ -43,13 +43,13 @@ export function BicosPerto() {
         <h1>Bicos perto de você</h1>
         <p className="sub">Só aparecem bicos dentro do seu raio, do mais perto para o mais longe.</p>
       </div>
-      <div className="painel" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, marginBottom: 16, padding: "14px 20px" }}>
-        <div style={{ flex: "1 1 180px" }}><b>Raio de atendimento</b><div className="sub" style={{ fontSize: 14 }}>a partir de {area.bairro ?? "sua base"}</div></div>
-        <input type="range" min={1} max={30} step={1} value={raio} aria-label="Raio de atendimento em km" style={{ flex: "2 1 200px" }}
+      <div className="painel raio">
+        <div><b>Raio de atendimento</b><span>a partir de {area.bairro ?? "sua base"}</span></div>
+        <input type="range" min={1} max={30} step={1} value={raio} aria-label="Raio de atendimento em km"
           onChange={(e) => setRaio(Number(e.target.value))}
           onPointerUp={() => salvar.mutate({ ...area, lat: area.lat!, lng: area.lng!, raioKm: raio }, { onSuccess: () => toast(`Raio atualizado para ${raio} km.`) })}
           onKeyUp={() => salvar.mutate({ ...area, lat: area.lat!, lng: area.lng!, raioKm: raio })} />
-        <output style={{ fontFamily: "var(--titulo)", fontWeight: 700, fontSize: 22, minWidth: 64, textAlign: "right" }}>{raio} km</output>
+        <output>{raio} km</output>
       </div>
       <div className="chips" role="group" aria-label="Filtrar por categoria">
         {[["todos", "Todos"], ["minhas", "Minhas habilidades"], ...(categorias.data ?? []).map((c) => [c.id!, c.nome!])].map(([k, l]) => (
@@ -58,7 +58,7 @@ export function BicosPerto() {
       </div>
       <AvisoErro erro={proximos.error} />
       {proximos.isLoading ? <Carregando /> : itens.length ? (
-        <div className="lista">{itens.map((b) => <BicoCard key={b.id} bico={b} perfil="PRESTADOR" />)}</div>
+        <div className="grade">{itens.map((b) => <BicoCard key={b.id} bico={b} perfil="PRESTADOR" />)}</div>
       ) : (
         <Vazio>Nenhum bico aberto no seu raio com esse filtro. Aumente o raio ou troque a categoria.</Vazio>
       )}

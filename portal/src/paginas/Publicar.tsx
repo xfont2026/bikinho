@@ -87,15 +87,18 @@ export function Publicar() {
             <select value={cat?.id ?? ""} onChange={(e) => setCategoriaId(e.target.value)} required>
               {categorias.data?.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>
+            {cat?.exemplos && <span className="dica">{cat.exemplos}</span>}
           </label>
           <label className="campo">
             Título
-            <input required maxLength={80} placeholder="Ex.: Tirar entulho do quintal" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+            <input required maxLength={80} placeholder="Ex.: Consertar a torneira da cozinha" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
           </label>
           <div className="linha2">
             <label className="campo">
-              Quantidade ({cat?.unidade})
-              <input type="number" min="0.01" step="any" required value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
+              {cat?.unidade === "hora" ? "Quantas horas, mais ou menos" : `Quantidade (${cat?.unidade ?? ""})`}
+              <input type="number" min={cat?.unidade === "hora" ? "0.5" : "0.01"} step={cat?.unidade === "hora" ? "0.5" : "any"} required
+                value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
+              {cat?.unidade === "hora" && <span className="dica">O tempo que alguém com prática levaria.</span>}
             </label>
             <label className="campo">
               Data desejada

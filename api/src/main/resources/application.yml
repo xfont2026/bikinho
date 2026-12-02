@@ -54,7 +54,26 @@ bikinho:
   confirmacao-automatica: 48h
   pagamento:
     # "fake" aprova na hora; troque quando o gateway for escolhido.
+    # "fake" aprova na hora sem movimentar dinheiro; "mercadopago" usa o split do Mercado Pago.
     provedor: ${BIKINHO_PAGAMENTO_PROVEDOR:fake}
+    # Para onde o navegador volta depois de o prestador conectar a conta (com ?recebimento=ok|erro|cancelado).
+    retorno-app: ${BIKINHO_RETORNO_APP:bikinho://perfil}
+    retorno-portal: ${BIKINHO_RETORNO_PORTAL:http://localhost:5173/perfil}
+    mercadopago:
+      # Credenciais da aplicação de marketplace (painel de desenvolvedores do Mercado Pago). Use as de teste no começo.
+      client-id: ${BIKINHO_MP_CLIENT_ID:}
+      client-secret: ${BIKINHO_MP_CLIENT_SECRET:}
+      webhook-secret: ${BIKINHO_MP_WEBHOOK_SECRET:}
+      # true no sandbox: o token do prestador sai em modo teste (prestador e contratante são usuários de teste do MP).
+      token-teste: ${BIKINHO_MP_TOKEN_TESTE:false}
+      # Só em teste com a própria conta da aplicação como prestador (o MP recusa comissão para o dono). Nunca em produção.
+      sem-comissao: ${BIKINHO_MP_SEM_COMISSAO:false}
+      # Precisam ser HTTPS públicos e iguais aos cadastrados na aplicação do MP (em dev: um túnel, ex. cloudflared).
+      redirect-uri: ${BIKINHO_MP_REDIRECT_URI:https://SEU-TUNEL/api/v1/pagamentos/conexao/retorno}
+      notification-url: ${BIKINHO_MP_NOTIFICATION_URL:https://SEU-TUNEL/api/v1/webhooks/pagamentos/mercadopago}
+  # Chave que cifra segredos no banco (tokens do Mercado Pago). Em produção: valor aleatório longo, nunca muda.
+  cripto:
+    chave: ${BIKINHO_CRIPTO_CHAVE:dev-chave-troque-em-producao}
   push:
     # "log" só registra no log; "expo" envia de verdade pelo serviço de push do Expo.
     sender: ${BIKINHO_PUSH_SENDER:log}

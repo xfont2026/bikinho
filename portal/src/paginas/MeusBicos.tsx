@@ -31,7 +31,7 @@ export function MeusBicos() {
       </div>
       <AvisoErro erro={q.error} />
       {q.isLoading ? <Carregando /> : l.length ? (
-        <div className="lista">{l.map((b) => <BicoCard key={b.id} bico={b} perfil="FORNECEDOR" />)}</div>
+        <div className="grade">{l.map((b) => <BicoCard key={b.id} bico={b} perfil="FORNECEDOR" />)}</div>
       ) : (
         <Vazio acao={<Link className="btn bico" to="/publicar">Publicar o primeiro bico</Link>}>Nenhum bico publicado ainda.</Vazio>
       )}

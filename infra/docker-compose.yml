@@ -29,7 +29,15 @@ services:
       BIKINHO_DB_PASSWORD: bikinho
       BIKINHO_OTP_SENDER: log            # código de login aparece em: docker compose logs api
       BIKINHO_OTP_MOSTRAR_CODIGO: "true" # e também na tela de login do app e do portal
-      BIKINHO_PAGAMENTO_PROVEDOR: fake   # aprova pagamentos sem movimentar dinheiro
+      BIKINHO_PAGAMENTO_PROVEDOR: ${BIKINHO_PAGAMENTO_PROVEDOR:-fake}   # "mercadopago": ver README, seção Pagamentos
+      BIKINHO_MP_CLIENT_ID: ${BIKINHO_MP_CLIENT_ID:-}
+      BIKINHO_MP_CLIENT_SECRET: ${BIKINHO_MP_CLIENT_SECRET:-}
+      BIKINHO_MP_WEBHOOK_SECRET: ${BIKINHO_MP_WEBHOOK_SECRET:-}
+      BIKINHO_MP_REDIRECT_URI: ${BIKINHO_MP_REDIRECT_URI:-}
+      BIKINHO_MP_NOTIFICATION_URL: ${BIKINHO_MP_NOTIFICATION_URL:-}
+      BIKINHO_MP_TOKEN_TESTE: ${BIKINHO_MP_TOKEN_TESTE:-false}
+      BIKINHO_MP_SEM_COMISSAO: ${BIKINHO_MP_SEM_COMISSAO:-false}
+      BIKINHO_CRIPTO_CHAVE: ${BIKINHO_CRIPTO_CHAVE:-dev-chave-troque-em-producao}
       BIKINHO_ADMIN_TELEFONES: ${BIKINHO_ADMIN_TELEFONES:-11900000000}
       BIKINHO_CORS_ORIGENS: http://localhost:5173,http://localhost:8082
       BIKINHO_PUSH_SENDER: ${BIKINHO_PUSH_SENDER:-expo}  # só envia para aparelhos que registraram token pelo app

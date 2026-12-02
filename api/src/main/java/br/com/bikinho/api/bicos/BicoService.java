@@ -4,6 +4,7 @@ import br.com.bikinho.api.catalogo.CatalogoService;
 import br.com.bikinho.api.comum.ApiException;
 import br.com.bikinho.api.comum.Cursor;
 import br.com.bikinho.api.contas.TipoUsuario;
+import br.com.bikinho.api.pagamentos.RecebimentoService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -25,8 +26,11 @@ public class BicoService {
     private final MatchService match;
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher eventos;
+    private final RecebimentoService recebimento;
 
-    BicoService(BicoRepository bicos, CatalogoService catalogo, MatchService match, JdbcClient jdbc, ApplicationEventPublisher eventos) {
+    BicoService(BicoRepository bicos, CatalogoService catalogo, MatchService match, JdbcClient jdbc, ApplicationEventPublisher eventos,
+                RecebimentoService recebimento) {
+        this.recebimento = recebimento;
         this.bicos = bicos;
         this.catalogo = catalogo;
         this.match = match;
@@ -61,6 +65,7 @@ public class BicoService {
         if (!match.dentroDoRaio(prestador, id)) {
             throw ApiException.invalido("fora_do_raio", "Esse bico está fora do seu raio de atendimento.");
         }
+        recebimento.exigirContaPara(prestador);
         b.reservarPara(prestador);
         return transicionar(b, StatusBico.AGUARDANDO_PAGAMENTO, prestador);
     }
@@ -128,6 +133,16 @@ public class BicoService {
                     "Depois do pagamento o cancelamento passa pelo suporte (regras de contestação ainda em definição).");
         }
         return transicionar(b, StatusBico.CANCELADO, fornecedor);
+    }
+
+    /** Suporte (admin) cancela em qualquer etapa antes de PAGO; com pagamento retido, isso estorna o contratante. */
+    @Transactional
+    public Bico cancelarPeloSuporte(UUID admin, UUID id) {
+        Bico b = travar(id);
+        if (b.getStatus() == StatusBico.PAGO || b.getStatus() == StatusBico.CANCELADO) {
+            throw ApiException.conflito("cancelamento_indisponivel", "Bico já pago ou cancelado.");
+        }
+        return transicionar(b, StatusBico.CANCELADO, admin);
     }
 
     @Transactional(readOnly = true)

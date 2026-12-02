@@ -22,9 +22,10 @@ class CatalogoController {
         this.catalogo = catalogo;
     }
 
-    record CategoriaDto(String id, String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos) {
+    record CategoriaDto(String id, String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos, String exemplos) {
         static CategoriaDto de(Categoria c) {
-            return new CategoriaDto(c.getId(), c.getNome(), c.getUnidade(), c.getPrecoUnidadeCentavos(), c.getMinimoCentavos());
+            return new CategoriaDto(c.getId(), c.getNome(), c.getUnidade(), c.getPrecoUnidadeCentavos(), c.getMinimoCentavos(),
+                    c.getExemplos());
         }
     }
 

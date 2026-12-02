@@ -25,7 +25,7 @@ public class CatalogoService {
     }
 
     public List<Categoria> ativas() {
-        return categorias.findByAtivaTrueOrderByNome();
+        return categorias.findByAtivaTrueOrderByOrdemAscNomeAsc();
     }
 
     public Categoria categoriaAtiva(String id) {

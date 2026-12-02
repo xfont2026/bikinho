@@ -1,29 +1,48 @@
 package br.com.bikinho.api.pagamentos;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
 /**
- * Contrato com o gateway de marketplace (split + custódia). O provedor ainda será escolhido entre
- * Mercado Pago, Pagar.me, Asaas e Iugu; cada um vira uma implementação desta interface.
+ * Contrato com o provedor de pagamento. Implementações: "fake" (desenvolvimento) e "mercadopago" (split com a conta
+ * do prestador conectada por OAuth). Cada provedor novo vira uma implementação desta interface.
  */
 public interface PagamentoGateway {
 
     String provedor();
 
     /** Cria a cobrança do contratante. Pode já voltar RETIDO (aprovação síncrona) ou PENDENTE (aguardar webhook). */
-    Cobranca cobrar(Pagamento p, String descricao);
+    Cobranca cobrar(Pagamento p, DadosCobranca dados);
 
-    /** Libera o valor retido: repasse ao prestador e comissão para a plataforma. */
+    /** Libera o valor retido para o prestador. No split do Mercado Pago o dinheiro já está com ele: não há o que fazer. */
     void liberar(Pagamento p);
 
-    /** Cancela uma cobrança pendente ou estorna uma retida. */
+    /** Cancela uma cobrança pendente ou estorna uma paga. */
     void cancelar(Pagamento p);
 
     /** Valida a assinatura e traduz o webhook. Vazio = ignorar. */
-    Optional<EventoWebhook> interpretar(Map<String, String> cabecalhos, String corpo);
+    Optional<EventoWebhook> interpretar(Map<String, String> cabecalhos, Map<String, String> parametros, String corpo);
 
-    record Cobranca(String idExterno, Pagamento.Status status, String checkoutUrl, String pixCopiaECola) {}
+    /** Se o prestador precisa conectar a própria conta no provedor antes de aceitar bicos. */
+    default boolean exigeContaDoRecebedor() { return false; }
+
+    /** Endereço de autorização (OAuth) do provedor; "estado" volta no retorno. */
+    default String urlDeConexao(String estado) {
+        throw new UnsupportedOperationException("O provedor " + provedor() + " não usa conta conectada.");
+    }
+
+    /** Troca o código do retorno do OAuth pelas credenciais da conta do prestador. */
+    default ContaConectada conectar(String codigo) {
+        throw new UnsupportedOperationException("O provedor " + provedor() + " não usa conta conectada.");
+    }
+
+    record DadosCobranca(String descricao, String emailPagador) {}
+
+    record Cobranca(String idExterno, Pagamento.Status status, String checkoutUrl, String pixCopiaECola,
+                    String pixQrBase64, Instant pixExpiraEm) {}
 
     record EventoWebhook(String idExterno, Pagamento.Status status) {}
+
+    record ContaConectada(String contaExterna, String accessToken, String refreshToken, Instant expiraEm) {}
 }

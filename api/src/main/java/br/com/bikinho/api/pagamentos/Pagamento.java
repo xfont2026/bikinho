@@ -1,5 +1,6 @@
 package br.com.bikinho.api.pagamentos;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -22,6 +23,12 @@ public class Pagamento {
     private long valorTotalCentavos;
     private long comissaoCentavos;
     private long repasseCentavos;
+    private UUID recebedorId;
+    private String checkoutUrl;
+    @Column(name = "pix_copia_e_cola")
+    private String pixCopiaECola;
+    private String pixQrBase64;
+    private Instant pixExpiraEm;
     @Enumerated(EnumType.STRING)
     private Status status;
     private Instant criadoEm;
@@ -29,9 +36,10 @@ public class Pagamento {
 
     protected Pagamento() {}
 
-    Pagamento(UUID bicoId, String provedor, long valorTotal, long comissao, long repasse) {
+    Pagamento(UUID bicoId, UUID recebedorId, String provedor, long valorTotal, long comissao, long repasse) {
         this.id = UUID.randomUUID();
         this.bicoId = bicoId;
+        this.recebedorId = recebedorId;
         this.provedor = provedor;
         this.valorTotalCentavos = valorTotal;
         this.comissaoCentavos = comissao;
@@ -41,7 +49,13 @@ public class Pagamento {
         this.atualizadoEm = criadoEm;
     }
 
-    void registrarExterno(String idExterno) { this.idExterno = idExterno; }
+    void registrar(PagamentoGateway.Cobranca c) {
+        this.idExterno = c.idExterno();
+        this.checkoutUrl = c.checkoutUrl();
+        this.pixCopiaECola = c.pixCopiaECola();
+        this.pixQrBase64 = c.pixQrBase64();
+        this.pixExpiraEm = c.pixExpiraEm();
+    }
 
     void mudar(Status s) {
         this.status = s;
@@ -56,4 +70,9 @@ public class Pagamento {
     public long getComissaoCentavos() { return comissaoCentavos; }
     public long getRepasseCentavos() { return repasseCentavos; }
     public Status getStatus() { return status; }
+    public UUID getRecebedorId() { return recebedorId; }
+    public String getCheckoutUrl() { return checkoutUrl; }
+    public String getPixCopiaECola() { return pixCopiaECola; }
+    public String getPixQrBase64() { return pixQrBase64; }
+    public Instant getPixExpiraEm() { return pixExpiraEm; }
 }
