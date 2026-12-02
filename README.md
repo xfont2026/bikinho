@@ -114,6 +114,30 @@ BIKINHO_CRIPTO_CHAVE=...            # texto aleatório longo; não mude depois d
 
 O contratante precisa de e-mail cadastrado (em Conta) para gerar o Pix.
 
+## Login por SMS (Twilio)
+
+Em produção o código de login vai por SMS pela Twilio. No `infra/.env` (ou no ambiente do servidor):
+
+```bash
+BIKINHO_OTP_SENDER=twilio
+BIKINHO_TWILIO_ACCOUNT_SID=AC...     # Console da Twilio → Account Info
+BIKINHO_TWILIO_AUTH_TOKEN=...
+BIKINHO_TWILIO_REMETENTE=MG...       # Messaging Service (recomendado) ou um número +...
+```
+
+Limites de envio, contados no banco (valem entre reinícios e com várias instâncias):
+
+| Limite | Padrão | Variável |
+|---|---|---|
+| Intervalo entre pedidos do mesmo número | 60 s | `bikinho.otp.intervalo-reenvio` |
+| Por número, por hora / por dia | 5 / 10 | `BIKINHO_OTP_POR_TELEFONE_HORA` / `_DIA` |
+| Por IP, por hora | 20 | `BIKINHO_OTP_POR_IP_HORA` |
+| Total da plataforma em 24 h (trava de custo) | 2000 | `BIKINHO_OTP_GLOBAL_DIA` |
+
+Só celular brasileiro (55 + DDD + 9 + 8 dígitos) recebe código: fixo e número estrangeiro são recusados antes de gastar SMS.
+O limite por IP depende do IP real do cliente: em produção a API fica atrás de um proxy (Caddy/nginx) que **sobrescreve**
+`X-Forwarded-For`, e a porta da API não fica exposta na internet. Códigos com mais de 2 dias são apagados de hora em hora.
+
 ## Ciclo do bico
 
 ```
@@ -132,7 +156,7 @@ ACEITO ──concluir (prestador)──▶ CONCLUIDO ──confirmar + nota (for
 
 | Item | Hoje | Depois |
 |---|---|---|
-| Envio do código de login | `log` (só dev; com `BIKINHO_OTP_MOSTRAR_CODIGO=true` o código volta na resposta e aparece na tela) | WhatsApp/SMS: nova implementação de `OtpSender` |
+| Envio do código de login | `log` em dev (com `BIKINHO_OTP_MOSTRAR_CODIGO=true` o código aparece na tela); `twilio` envia SMS (ver "Login por SMS") | WhatsApp como alternativa mais barata |
 | Gateway de pagamento | `fake` aprova na hora; `mercadopago` pronto para o sandbox (ver "Pagamentos") | retenção até a confirmação (consultar o Mercado Pago) |
 | Geocodificação | portal usa o centro de 18 bairros de SP ou o GPS do navegador | ViaCEP + geocoder no cadastro |
 | Notificações | log após commit | push, WhatsApp, e-mail |

@@ -40,7 +40,7 @@ bikinho:
     refresh-ttl: 30d
     refresh-cookie-secure: ${BIKINHO_COOKIE_SECURE:false}
   otp:
-    # "log" escreve o código no log da API (só para desenvolvimento).
+    # "log" escreve o código no log da API (só para desenvolvimento); "twilio" envia SMS de verdade.
     sender: ${BIKINHO_OTP_SENDER:log}
     # Só desenvolvimento: devolve o código na resposta de /auth/otp para o app e o portal mostrarem na tela.
     # Só vale junto com sender "log".
@@ -48,6 +48,19 @@ bikinho:
     ttl: 5m
     max-tentativas: 5
     intervalo-reenvio: 60s
+    # Sem acento de propósito: com acento o SMS vira UCS-2 (70 caracteres por parte) e pode custar o dobro.
+    mensagem: "${BIKINHO_OTP_MENSAGEM:Bikinho: seu codigo de acesso e {codigo}. Nao compartilhe com ninguem.}"
+    # Tetos de envio (0 desliga). O global é a trava de custo: passou disso em 24 h, o envio para e o log grita.
+    limites:
+      por-telefone-hora: ${BIKINHO_OTP_POR_TELEFONE_HORA:5}
+      por-telefone-dia: ${BIKINHO_OTP_POR_TELEFONE_DIA:10}
+      por-ip-hora: ${BIKINHO_OTP_POR_IP_HORA:20}
+      global-dia: ${BIKINHO_OTP_GLOBAL_DIA:2000}
+    twilio:
+      account-sid: ${BIKINHO_TWILIO_ACCOUNT_SID:}
+      auth-token: ${BIKINHO_TWILIO_AUTH_TOKEN:}
+      # Messaging Service SID (MG…) ou número remetente (+1…)
+      remetente: ${BIKINHO_TWILIO_REMETENTE:}
   admin-telefones: ${BIKINHO_ADMIN_TELEFONES:}
   cors-origens: ${BIKINHO_CORS_ORIGENS:http://localhost:5173,http://localhost:8082}
   # Sem contestação nesse prazo após "concluído", o bico é confirmado automaticamente.

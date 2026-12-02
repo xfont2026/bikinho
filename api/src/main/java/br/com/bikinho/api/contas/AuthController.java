@@ -1,6 +1,7 @@
 package br.com.bikinho.api.contas;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -61,8 +62,9 @@ class AuthController {
 
     @PostMapping("/otp")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    RespostaOtp otp(@Valid @RequestBody PedidoOtp p) {
-        String codigo = contas.enviarCodigo(p.telefone());
+    RespostaOtp otp(@Valid @RequestBody PedidoOtp p, HttpServletRequest req) {
+        // Atrás do proxy, getRemoteAddr já vem do X-Forwarded-For (forward-headers-strategy); o proxy precisa sobrescrevê-lo.
+        String codigo = contas.enviarCodigo(p.telefone(), req.getRemoteAddr());
         return new RespostaOtp(mostrarCodigo ? codigo : null);
     }
 

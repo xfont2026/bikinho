@@ -20,11 +20,13 @@ class OtpCodigo {
     int tentativas;
     boolean usado;
     Instant criadoEm;
+    String ip;
 
     protected OtpCodigo() {}
 
-    OtpCodigo(String telefone, String codigoHash, Instant expiraEm) {
+    OtpCodigo(String telefone, String ip, String codigoHash, Instant expiraEm) {
         this.telefone = telefone;
+        this.ip = ip;
         this.codigoHash = codigoHash;
         this.expiraEm = expiraEm;
         this.criadoEm = Instant.now();

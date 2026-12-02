@@ -27,8 +27,8 @@ public class ContaService {
                 .map(String::trim).filter(s -> !s.isEmpty()).map(Telefones::normalizar).collect(Collectors.toSet());
     }
 
-    public String enviarCodigo(String telefone) {
-        return otp.enviar(Telefones.normalizar(telefone));
+    public String enviarCodigo(String telefone, String ip) {
+        return otp.enviar(Telefones.normalizar(telefone), ip);
     }
 
     /** Valida o código e devolve tokens. Telefone novo vira usuário com cadastro pendente. */

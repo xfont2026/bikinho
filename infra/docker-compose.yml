@@ -27,8 +27,11 @@ services:
       BIKINHO_DB_URL: jdbc:postgresql://postgres:5432/bikinho
       BIKINHO_DB_USER: bikinho
       BIKINHO_DB_PASSWORD: bikinho
-      BIKINHO_OTP_SENDER: log            # código de login aparece em: docker compose logs api
-      BIKINHO_OTP_MOSTRAR_CODIGO: "true" # e também na tela de login do app e do portal
+      BIKINHO_OTP_SENDER: ${BIKINHO_OTP_SENDER:-log}  # "log": código em docker compose logs api; "twilio": SMS de verdade
+      BIKINHO_OTP_MOSTRAR_CODIGO: "true" # com "log", o código aparece também na tela de login (ignorado com SMS)
+      BIKINHO_TWILIO_ACCOUNT_SID: ${BIKINHO_TWILIO_ACCOUNT_SID:-}
+      BIKINHO_TWILIO_AUTH_TOKEN: ${BIKINHO_TWILIO_AUTH_TOKEN:-}
+      BIKINHO_TWILIO_REMETENTE: ${BIKINHO_TWILIO_REMETENTE:-}
       BIKINHO_PAGAMENTO_PROVEDOR: ${BIKINHO_PAGAMENTO_PROVEDOR:-fake}   # "mercadopago": ver README, seção Pagamentos
       BIKINHO_MP_CLIENT_ID: ${BIKINHO_MP_CLIENT_ID:-}
       BIKINHO_MP_CLIENT_SECRET: ${BIKINHO_MP_CLIENT_SECRET:-}
