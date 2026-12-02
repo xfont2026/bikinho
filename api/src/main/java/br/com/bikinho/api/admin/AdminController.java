@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -189,6 +190,30 @@ class AdminController {
     @Transactional
     void status(@PathVariable UUID id, @Valid @RequestBody PedidoStatus p) {
         usuarios.findById(id).orElseThrow(() -> ApiException.naoEncontrado("Usuário")).setStatus(p.status());
+    }
+
+    // ----- bicos (suporte) -----
+
+    /** Último pagamento do bico: RETIDO quer dizer que cancelar agora devolve o dinheiro ao contratante. */
+    record BicoAdminDto(UUID id, String titulo, String status, String contratante, String contratanteTelefone,
+                        String prestador, long pagaCentavos, String pagamento, Instant criadoEm) {}
+
+    /** "andamento" = ainda dá para cancelar (antes de PAGO); "todos" = os 200 mais recentes. */
+    @GetMapping("/bicos")
+    List<BicoAdminDto> bicos(@RequestParam(defaultValue = "andamento") String filtro) {
+        boolean todos = "todos".equals(filtro);
+        return jdbc.sql("""
+                SELECT b.id, b.titulo, b.status, f.nome AS contratante, f.telefone AS contratante_tel, p.nome AS prestador,
+                       b.valor_centavos + round(b.valor_centavos * b.taxa_contratante_pct / 100) AS paga,
+                       (SELECT pg.status FROM pagamento pg WHERE pg.bico_id = b.id ORDER BY pg.criado_em DESC LIMIT 1) AS pagamento,
+                       b.criado_em
+                FROM bico b JOIN usuario f ON f.id = b.fornecedor_id LEFT JOIN usuario p ON p.id = b.prestador_id
+                WHERE :todos OR b.status IN ('ABERTO', 'AGUARDANDO_PAGAMENTO', 'ACEITO', 'CONCLUIDO')
+                ORDER BY b.criado_em DESC LIMIT 200
+                """).param("todos", todos)
+                .query((rs, i) -> new BicoAdminDto(rs.getObject("id", UUID.class), rs.getString("titulo"), rs.getString("status"),
+                        rs.getString("contratante"), rs.getString("contratante_tel"), rs.getString("prestador"), rs.getLong("paga"),
+                        rs.getString("pagamento"), rs.getTimestamp("criado_em").toInstant())).list();
     }
 
     /** Suporte: cancela o bico; se o pagamento já foi retido, o contratante é estornado no provedor. */

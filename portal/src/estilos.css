@@ -298,3 +298,7 @@ dialog .acoes { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: 
 }
 @media (prefers-reduced-motion: reduce) { .toast, .aguardando span { animation: none; } .btn { transition: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- admin: bicos ---------- */
+.segmentos { display: flex; gap: 8px; margin-bottom: 14px; }
+.confirma { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 14px; }

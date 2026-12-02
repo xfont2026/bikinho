@@ -1224,6 +1224,40 @@
                     }
                 }
             }
+        },
+        "/api/v1/admin/bicos": {
+            "get": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "bicos",
+                "parameters": [
+                    {
+                        "name": "filtro",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "andamento"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/BicoAdminDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -2163,6 +2197,41 @@
                     "bicos": {
                         "type": "integer",
                         "format": "int64"
+                    }
+                }
+            },
+            "BicoAdminDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "titulo": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "contratante": {
+                        "type": "string"
+                    },
+                    "contratanteTelefone": {
+                        "type": "string"
+                    },
+                    "prestador": {
+                        "type": "string"
+                    },
+                    "pagaCentavos": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "pagamento": {
+                        "type": "string"
+                    },
+                    "criadoEm": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 }
             }

@@ -179,7 +179,14 @@ class FluxoBicoTests {
 
         mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/cancelar"))).andExpect(status().isConflict());
         mvc.perform(com(forn, post("/api/v1/admin/bicos/" + id + "/cancelar"))).andExpect(status().isForbidden());
+        mvc.perform(com(admin, get("/api/v1/admin/bicos")))
+                .andExpect(jsonPath("$[0].id").value(id))
+                .andExpect(jsonPath("$[0].status").value("ACEITO"))
+                .andExpect(jsonPath("$[0].pagamento").value("RETIDO"))
+                .andExpect(jsonPath("$[0].pagaCentavos").value(15750));
         mvc.perform(com(admin, post("/api/v1/admin/bicos/" + id + "/cancelar"))).andExpect(status().is2xxSuccessful());
+        mvc.perform(com(admin, get("/api/v1/admin/bicos"))).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(com(admin, get("/api/v1/admin/bicos").param("filtro", "todos"))).andExpect(jsonPath("$[0].pagamento").value("ESTORNADO"));
 
         mvc.perform(com(forn, get("/api/v1/bicos/" + id))).andExpect(jsonPath("$.status").value("CANCELADO"));
         mvc.perform(com(forn, get("/api/v1/bicos/" + id + "/pagamento"))).andExpect(jsonPath("$.status").value("ESTORNADO"));

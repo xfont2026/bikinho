@@ -580,6 +580,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/bicos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bicos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -895,6 +911,20 @@ export interface components {
             nome?: string;
             /** Format: int64 */
             bicos?: number;
+        };
+        BicoAdminDto: {
+            /** Format: uuid */
+            id?: string;
+            titulo?: string;
+            status?: string;
+            contratante?: string;
+            contratanteTelefone?: string;
+            prestador?: string;
+            /** Format: int64 */
+            pagaCentavos?: number;
+            pagamento?: string;
+            /** Format: date-time */
+            criadoEm?: string;
         };
     };
     responses: never;
@@ -1825,6 +1855,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Painel"];
+                };
+            };
+        };
+    };
+    bicos: {
+        parameters: {
+            query?: {
+                filtro?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BicoAdminDto"][];
                 };
             };
         };

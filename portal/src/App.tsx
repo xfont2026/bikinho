@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router";
 import type { TipoUsuario } from "@bikinho/api-client";
 import { Carregando } from "./componentes/Estado";
 import { Moldura } from "./componentes/Moldura";
+import { AdminBicos } from "./paginas/AdminBicos";
 import { AdminPainel } from "./paginas/AdminPainel";
 import { AdminTaxas } from "./paginas/AdminTaxas";
 import { AdminUsuarios } from "./paginas/AdminUsuarios";
@@ -39,6 +40,7 @@ export function App() {
         </>}
         {tipo === "ADMIN" && <>
           <Route path="/admin" element={<AdminPainel />} />
+          <Route path="/admin/bicos" element={<AdminBicos />} />
           <Route path="/admin/taxas" element={<AdminTaxas />} />
           <Route path="/admin/usuarios" element={<AdminUsuarios />} />
         </>}
