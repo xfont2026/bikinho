@@ -26,10 +26,10 @@ public class RecebimentoService {
     private final String retornoPortal;
     private final SecureRandom random = new SecureRandom();
 
-    RecebimentoService(PagamentoGateway gateway, ContasRecebimento contas, JdbcClient jdbc,
+    RecebimentoService(Gateways gateways, ContasRecebimento contas, JdbcClient jdbc,
                        @Value("${bikinho.pagamento.retorno-app}") String retornoApp,
                        @Value("${bikinho.pagamento.retorno-portal}") String retornoPortal) {
-        this.gateway = gateway;
+        this.gateway = gateways.atual();
         this.contas = contas;
         this.jdbc = jdbc;
         this.retornoApp = retornoApp;

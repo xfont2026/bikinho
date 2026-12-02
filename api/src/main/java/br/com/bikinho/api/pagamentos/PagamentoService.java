@@ -23,15 +23,15 @@ public class PagamentoService {
 
     private final PagamentoRepository pagamentos;
     private final BicoRepository bicos;
-    private final PagamentoGateway gateway;
+    private final Gateways gateways;
     private final ApplicationEventPublisher eventos;
     private final UsuarioRepository usuarios;
 
-    PagamentoService(PagamentoRepository pagamentos, BicoRepository bicos, PagamentoGateway gateway,
+    PagamentoService(PagamentoRepository pagamentos, BicoRepository bicos, Gateways gateways,
                      ApplicationEventPublisher eventos, UsuarioRepository usuarios) {
         this.pagamentos = pagamentos;
         this.bicos = bicos;
-        this.gateway = gateway;
+        this.gateways = gateways;
         this.eventos = eventos;
         this.usuarios = usuarios;
     }
@@ -49,10 +49,10 @@ public class PagamentoService {
             throw ApiException.conflito("pagamento_em_andamento", "Já existe um pagamento em andamento para este bico.");
         }
         var s = b.split();
-        Pagamento p = pagamentos.save(new Pagamento(bicoId, b.getPrestadorId(), gateway.provedor(), s.contratantePagaCentavos(),
+        Pagamento p = pagamentos.save(new Pagamento(bicoId, b.getPrestadorId(), gateways.atual().provedor(), s.contratantePagaCentavos(),
                 s.plataformaCentavos(), s.prestadorRecebeCentavos()));
         String email = usuarios.findById(fornecedor).map(u -> u.getEmail()).orElse(null);
-        var cobranca = gateway.cobrar(p, new PagamentoGateway.DadosCobranca("Bikinho: " + b.getTitulo(), email));
+        var cobranca = gateways.atual().cobrar(p, new PagamentoGateway.DadosCobranca("Bikinho: " + b.getTitulo(), email));
         p.registrar(cobranca);
         aplicar(p, cobranca.status());
         return p;
@@ -60,6 +60,8 @@ public class PagamentoService {
 
     @Transactional
     public void webhook(String provedor, Map<String, String> cabecalhos, Map<String, String> parametros, String corpo) {
+        // Webhook só do provedor ativo: o fake carregado para pagamentos antigos não pode ser acionado de fora.
+        PagamentoGateway gateway = gateways.atual();
         if (!gateway.provedor().equals(provedor)) {
             throw ApiException.naoEncontrado("Provedor");
         }
@@ -68,7 +70,7 @@ public class PagamentoService {
                     if (ev.status() == Pagamento.Status.RETIDO && p.getStatus() != Pagamento.Status.RETIDO && !aindaEsperaEste(p)) {
                         // Pix pago depois de vencer, de o bico ser cancelado ou de outro pagamento valer: devolve
                         p.mudar(Pagamento.Status.RETIDO);
-                        gateway.cancelar(p);
+                        gateways.de(p).cancelar(p);
                         p.mudar(Pagamento.Status.ESTORNADO);
                         return;
                     }
@@ -90,14 +92,14 @@ public class PagamentoService {
     public void aoMudarBico(BicoStatusAlterado e) {
         if (e.para() == StatusBico.PAGO) {
             pagamentos.findFirstByBicoIdAndStatusInOrderByCriadoEmDesc(e.bicoId(), List.of(Pagamento.Status.RETIDO)).ifPresent(p -> {
-                gateway.liberar(p);
+                gateways.de(p).liberar(p);
                 p.mudar(Pagamento.Status.LIBERADO);
             });
         }
         // Voltar a ABERTO (fornecedor recusou / prestador desistiu) ou cancelar em qualquer etapa (inclusive pelo suporte)
         if (e.para() == StatusBico.CANCELADO || (e.de() == StatusBico.AGUARDANDO_PAGAMENTO && e.para() == StatusBico.ABERTO)) {
             pagamentos.findFirstByBicoIdAndStatusInOrderByCriadoEmDesc(e.bicoId(), ATIVOS).ifPresent(p -> {
-                gateway.cancelar(p);
+                gateways.de(p).cancelar(p);
                 p.mudar(p.getStatus() == Pagamento.Status.RETIDO ? Pagamento.Status.ESTORNADO : Pagamento.Status.FALHOU);
             });
         }

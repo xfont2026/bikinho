@@ -5,12 +5,13 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-/** Desenvolvimento e homologação: aprova na hora e não movimenta dinheiro. Nunca ativar em produção. */
+/**
+ * Desenvolvimento e homologação: aprova na hora e não movimenta dinheiro. Nunca use como provedor em produção.
+ * Fica sempre carregado (sem efeito) só para estornar/liberar pagamentos "fake" feitos antes de trocar de provedor.
+ */
 @Component
-@ConditionalOnProperty(name = "bikinho.pagamento.provedor", havingValue = "fake")
 class FakePagamentoGateway implements PagamentoGateway {
 
     private static final Logger log = LoggerFactory.getLogger(FakePagamentoGateway.class);
