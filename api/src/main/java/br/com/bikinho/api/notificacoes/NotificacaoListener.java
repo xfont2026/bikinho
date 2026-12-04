@@ -34,8 +34,11 @@ class NotificacaoListener {
     private final DispositivoService dispositivos;
     private final PushSender push;
     private final JdbcClient jdbc;
+    private final AvisoBicosNovos avisos;
 
-    NotificacaoListener(BicoRepository bicos, MatchService match, DispositivoService dispositivos, PushSender push, JdbcClient jdbc) {
+    NotificacaoListener(BicoRepository bicos, MatchService match, DispositivoService dispositivos, PushSender push, JdbcClient jdbc,
+                        AvisoBicosNovos avisos) {
+        this.avisos = avisos;
         this.bicos = bicos;
         this.match = match;
         this.dispositivos = dispositivos;
@@ -78,7 +81,7 @@ class NotificacaoListener {
         }
     }
 
-    /** Bico novo: avisa quem tem a habilidade, ou quem ainda não marcou nenhuma (para não perder nada). */
+    /** Bico novo: avisa quem tem a habilidade, ou quem ainda não marcou nenhuma (para não perder nada), respeitando silêncio e intervalo. */
     private void avisarPrestadoresNoRaio(Bico b, String recebe) {
         var noRaio = match.prestadoresNoRaio(b.getLat(), b.getLng(), b.getCategoriaId());
         if (noRaio.isEmpty()) return;
@@ -87,8 +90,7 @@ class NotificacaoListener {
                 .query(UUID.class).list());
         for (var p : noRaio) {
             if (!p.temHabilidade() && comHabilidades.contains(p.prestadorId())) continue;
-            enviar(Set.of(p.prestadorId()), new Push("Bico novo a " + km(p.distanciaKm()),
-                    b.getTitulo() + " · " + recebe + " para você", dados("perto", b)));
+            avisos.bicoNovo(p.prestadorId(), b.getId(), b.getTitulo(), recebe, p.distanciaKm());
         }
     }
 

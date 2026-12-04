@@ -56,6 +56,13 @@ garantido, dinheiro liberado, cancelamento e recusa. A API envia pelo serviço d
 (`BIKINHO_PUSH_SENDER=expo`, padrão no docker-compose; `log` só registra). Tokens que o Expo diz não existirem mais
 são apagados sozinhos.
 
+Para não virar spam, o aviso de bico novo tem freio (pagamentos e cancelamentos avisam sempre):
+
+- no máximo um por prestador a cada `BIKINHO_PUSH_INTERVALO` (padrão 15 min); o que surgir no meio chega depois num
+  resumo ("3 bicos novos perto de você"), só com os bicos que ainda estiverem abertos;
+- horário de silêncio em que nada de bico novo chega (padrão `BIKINHO_PUSH_SILENCIO_PADRAO=22-7`, no fuso
+  `BIKINHO_FUSO`); o prestador muda ou desliga no Perfil do app, onde também pode parar de receber bicos novos.
+
 Para receber no celular:
 
 1. `cd app && npx eas init`: liga o app a um projeto EAS e grava o `projectId` no `app.json`. Sem ele o app não pede token.

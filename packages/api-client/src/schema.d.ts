@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/avisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ler"];
+        put: operations["salvar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/usuarios/{id}/status": {
         parameters: {
             query?: never;
@@ -638,6 +654,13 @@ export interface components {
             email?: string;
             cadastroCompleto?: boolean;
         };
+        PreferenciasAviso: {
+            bicosNovos: boolean;
+            /** Format: int32 */
+            silencioInicio?: number;
+            /** Format: int32 */
+            silencioFim?: number;
+        };
         PedidoStatus: {
             /** @enum {string} */
             status: "ATIVO" | "BLOQUEADO" | "EXCLUIDO";
@@ -1023,6 +1046,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
+    ler: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreferenciasAviso"];
+                };
+            };
+        };
+    };
+    salvar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferenciasAviso"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreferenciasAviso"];
                 };
             };
         };

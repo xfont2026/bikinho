@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Ciclo completo do MVP contra um PostGIS real: cadastro, match por raio, aceite, pagamento, conclusão, confirmação. */
-@SpringBootTest(properties = {"bikinho.otp.sender=teste", "bikinho.push.sender=teste", "bikinho.admin-telefones=11900000000"})
+@SpringBootTest(properties = {"bikinho.otp.sender=teste", "bikinho.push.sender=teste", "bikinho.push.silencio-padrao=", "bikinho.admin-telefones=11900000000"})
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, OtpCapturado.class, PushCapturado.class})
 class FluxoBicoTests {
@@ -33,6 +33,7 @@ class FluxoBicoTests {
     @Autowired OtpCapturado otp;
     @Autowired PushCapturado push;
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
+    @Autowired br.com.bikinho.api.notificacoes.AvisoBicosNovos avisos;
 
     @org.junit.jupiter.api.BeforeEach
     void limparBanco() {
@@ -243,6 +244,45 @@ class FluxoBicoTests {
         mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/confirmar")).content("{\"nota\":5}")).andExpect(status().isOk());
         Thread.sleep(300);
         assertThat(push.para(tRafa)).hasSize(3);
+    }
+
+    @Test
+    void bicosNovosRespeitamIntervaloViramResumoEPodemSerDesligados() throws Exception {
+        String forn = cadastrar("11977790001", "FORNECEDOR", "Carla Souza");
+        String rafa = cadastrar("11977790002", "PRESTADOR", "Rafa Santos");
+        definirArea(rafa, SAUDE, 8);
+        String t = "ExponentPushToken[rafaBBBBBBBBBBBB]";
+        registrarAparelho(rafa, t);
+
+        mvc.perform(com(rafa, get("/api/v1/me/avisos")))
+                .andExpect(jsonPath("$.bicosNovos").value(true)).andExpect(jsonPath("$.silencioInicio").doesNotExist());
+
+        // dois bicos seguidos: só o primeiro avisa na hora, o segundo espera o intervalo
+        mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico())).andExpect(status().isCreated());
+        esperar(() -> push.para(t).size() == 1);
+        mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico())).andExpect(status().isCreated());
+        esperar(() -> jdbc.sql("SELECT count(*) FROM aviso_pendente").query(Integer.class).single() == 1);
+        avisos.enviarResumos();
+        assertThat(push.para(t)).hasSize(1);
+
+        // passado o intervalo, o retido chega como resumo
+        jdbc.sql("UPDATE preferencia_aviso SET ultimo_aviso_em = now() - interval '20 minutes'").update();
+        avisos.enviarResumos();
+        assertThat(push.para(t)).hasSize(2);
+        assertThat(push.para(t).get(1).push().titulo()).isEqualTo("Bico novo a 3,3 km");
+        assertThat(jdbc.sql("SELECT count(*) FROM aviso_pendente").query(Integer.class).single()).isZero();
+
+        // desligado: nem avisa nem guarda
+        mvc.perform(com(rafa, put("/api/v1/me/avisos")).content("{\"bicosNovos\":false,\"silencioInicio\":22,\"silencioFim\":7}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.silencioInicio").value(22));
+        jdbc.sql("UPDATE preferencia_aviso SET ultimo_aviso_em = NULL").update();
+        mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico())).andExpect(status().isCreated());
+        Thread.sleep(300);
+        assertThat(push.para(t)).hasSize(2);
+        assertThat(jdbc.sql("SELECT count(*) FROM aviso_pendente").query(Integer.class).single()).isZero();
+
+        mvc.perform(com(rafa, put("/api/v1/me/avisos")).content("{\"bicosNovos\":true,\"silencioInicio\":22}"))
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test

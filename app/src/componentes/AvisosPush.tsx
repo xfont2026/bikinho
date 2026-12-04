@@ -1,9 +1,10 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
+import { api, dados } from "@/api";
 import { ativarPush, useEstadoPush } from "@/notificacoes";
 import { cor, fonte } from "@/tema";
-import { Botao, Cartao, Ponto, T } from "./ui";
+import { Aviso, Botao, Cartao, Chip, Ponto, T } from "./ui";
 
 function useAtivar() {
   const qc = useQueryClient();
@@ -45,7 +46,7 @@ export function AjustePush() {
         <T v="h2">Avisos no celular</T>
         <Ponto cor={estado === "ativo" ? cor.verde : cor.suave} texto={estado === "ativo" ? "Ligados" : "Desligados"} />
       </View>
-      {estado === "ativo" && <T v="sub" style={{ fontSize: 14 }}>Bico novo no seu raio, pagamento garantido e dinheiro liberado.</T>}
+      {estado === "ativo" && <PreferenciasAvisos />}
       {estado === "pendente" && (
         <>
           <T v="sub" style={{ fontSize: 14 }}>Ligue para saber na hora quando aparecer bico no seu raio.</T>
@@ -59,5 +60,57 @@ export function AjustePush() {
         </>
       )}
     </Cartao>
+  );
+}
+
+type Prefs = { bicosNovos: boolean; silencioInicio?: number; silencioFim?: number };
+
+const SILENCIOS: { titulo: string; inicio?: number; fim?: number }[] = [
+  { titulo: "22h às 7h", inicio: 22, fim: 7 },
+  { titulo: "21h às 8h", inicio: 21, fim: 8 },
+  { titulo: "Sem silêncio" },
+];
+
+/** Bicos novos liga/desliga e horário de silêncio. Pagamento garantido e dinheiro liberado avisam sempre. */
+function PreferenciasAvisos() {
+  const qc = useQueryClient();
+  const prefs = useQuery({ queryKey: ["avisos"], queryFn: () => dados(api.GET("/api/v1/me/avisos")) });
+  const salvar = useMutation({
+    mutationFn: (p: Prefs) => dados(api.PUT("/api/v1/me/avisos", { body: p })),
+    onSuccess: (p) => qc.setQueryData(["avisos"], p),
+  });
+  const p = prefs.data;
+  if (!p) return null;
+  const atual: Prefs = { bicosNovos: p.bicosNovos!, silencioInicio: p.silencioInicio ?? undefined, silencioFim: p.silencioFim ?? undefined };
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Aviso erro={salvar.error} />
+      <View style={{ gap: 8 }}>
+        <T v="rotulo">Bico novo no seu raio</T>
+        <View style={{ flexDirection: "row", gap: 6 }}>
+          <Chip titulo="Avisar" ativo={atual.bicosNovos} disabled={salvar.isPending}
+            onPress={() => salvar.mutate({ ...atual, bicosNovos: true })} />
+          <Chip titulo="Não avisar" ativo={!atual.bicosNovos} disabled={salvar.isPending}
+            onPress={() => salvar.mutate({ ...atual, bicosNovos: false })} />
+        </View>
+        {atual.bicosNovos && (
+          <T v="sub" style={{ fontSize: 13 }}>No máximo um aviso a cada 15 minutos. Se surgirem vários, chega um resumo.</T>
+        )}
+      </View>
+      {atual.bicosNovos && (
+        <View style={{ gap: 8 }}>
+          <T v="rotulo">Silêncio</T>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {SILENCIOS.map((o) => (
+              <Chip key={o.titulo} titulo={o.titulo} disabled={salvar.isPending}
+                ativo={atual.silencioInicio === o.inicio && atual.silencioFim === o.fim}
+                onPress={() => salvar.mutate({ ...atual, silencioInicio: o.inicio, silencioFim: o.fim })} />
+            ))}
+          </View>
+          <T v="sub" style={{ fontSize: 13 }}>Bicos que surgirem no silêncio chegam juntos depois. Pagamento garantido e dinheiro liberado avisam sempre.</T>
+        </View>
+      )}
+    </View>
   );
 }

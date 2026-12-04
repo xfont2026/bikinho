@@ -128,6 +128,54 @@
                 }
             }
         },
+        "/api/v1/me/avisos": {
+            "get": {
+                "tags": [
+                    "aviso-controller"
+                ],
+                "operationId": "ler",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreferenciasAviso"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "aviso-controller"
+                ],
+                "operationId": "salvar",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PreferenciasAviso"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreferenciasAviso"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/usuarios/{id}/status": {
             "put": {
                 "tags": [
@@ -1390,6 +1438,29 @@
                         "type": "boolean"
                     }
                 }
+            },
+            "PreferenciasAviso": {
+                "type": "object",
+                "properties": {
+                    "bicosNovos": {
+                        "type": "boolean"
+                    },
+                    "silencioInicio": {
+                        "type": "integer",
+                        "format": "int32",
+                        "maximum": 23,
+                        "minimum": 0
+                    },
+                    "silencioFim": {
+                        "type": "integer",
+                        "format": "int32",
+                        "maximum": 23,
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "bicosNovos"
+                ]
             },
             "PedidoStatus": {
                 "type": "object",

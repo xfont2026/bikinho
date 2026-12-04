@@ -44,6 +44,8 @@ services:
       BIKINHO_ADMIN_TELEFONES: ${BIKINHO_ADMIN_TELEFONES:-11900000000}
       BIKINHO_CORS_ORIGENS: http://localhost:5173,http://localhost:8082
       BIKINHO_PUSH_SENDER: ${BIKINHO_PUSH_SENDER:-expo}  # só envia para aparelhos que registraram token pelo app
+      BIKINHO_PUSH_INTERVALO: ${BIKINHO_PUSH_INTERVALO:-15m}
+      BIKINHO_PUSH_SILENCIO_PADRAO: ${BIKINHO_PUSH_SILENCIO_PADRAO-22-7}
     ports:
       - "8081:8081"
 

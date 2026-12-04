@@ -92,3 +92,8 @@ bikinho:
     sender: ${BIKINHO_PUSH_SENDER:log}
     # Opcional: só se "enhanced push security" estiver ligado no projeto Expo.
     expo-access-token: ${BIKINHO_EXPO_ACCESS_TOKEN:}
+    # Bico novo: no máximo um aviso por prestador nesse intervalo; o que chegar no meio vira resumo.
+    intervalo-bicos-novos: ${BIKINHO_PUSH_INTERVALO:15m}
+    # Silêncio de quem nunca mexeu nas preferências ("22-7"; vazio = sem silêncio). Pagamentos avisam sempre.
+    silencio-padrao: "${BIKINHO_PUSH_SILENCIO_PADRAO:22-7}"
+    fuso: ${BIKINHO_FUSO:America/Sao_Paulo}
