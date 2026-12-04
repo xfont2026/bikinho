@@ -8,3 +8,7 @@ target/
 .vscode/
 *.iml
 .DS_Store
+
+# Chave da conta de serviço do Firebase (FCM): vai só para o EAS, nunca para o git
+*firebase-adminsdk*.json
+*service-account*.json
