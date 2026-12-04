@@ -92,7 +92,10 @@ public class OtpService {
                 .filter(o -> !o.usado && o.expiraEm.isAfter(Instant.now()) && o.tentativas < maxTentativas)
                 .orElseThrow(() -> codigoInvalido());
         otp.tentativas++;
-        if (codigo == null || !Hashes.iguais(otp.codigoHash, Hashes.sha256(telefone + ":" + codigo.trim()))) {
+        boolean confere = codigo != null && (sender.codigoProprio()
+                ? sender.conferir(telefone, codigo.trim())
+                : Hashes.iguais(otp.codigoHash, Hashes.sha256(telefone + ":" + codigo.trim())));
+        if (!confere) {
             throw codigoInvalido();
         }
         otp.usado = true;

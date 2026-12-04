@@ -23,6 +23,7 @@ class TwilioOtpSenderTest {
     final AtomicReference<String> auth = new AtomicReference<>();
     final AtomicReference<String> corpo = new AtomicReference<>();
     final AtomicInteger resposta = new AtomicInteger(201);
+    final AtomicReference<String> json = new AtomicReference<>("{\"sid\":\"SM1\"}");
 
     @BeforeEach
     void subir() throws Exception {
@@ -31,7 +32,8 @@ class TwilioOtpSenderTest {
             caminho.set(ex.getRequestURI().getPath());
             auth.set(ex.getRequestHeaders().getFirst("Authorization"));
             corpo.set(URLDecoder.decode(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8), StandardCharsets.UTF_8));
-            byte[] b = "{\"sid\":\"SM1\"}".getBytes(StandardCharsets.UTF_8);
+            byte[] b = json.get().getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().add("Content-Type", "application/json");
             ex.sendResponseHeaders(resposta.get(), b.length);
             ex.getResponseBody().write(b);
             ex.close();
@@ -45,7 +47,8 @@ class TwilioOtpSenderTest {
     }
 
     TwilioOtpSender sender(String remetente) {
-        return new TwilioOtpSender("http://127.0.0.1:" + twilio.getAddress().getPort(), "AC123", "tok", remetente,
+        String url = "http://127.0.0.1:" + twilio.getAddress().getPort();
+        return new TwilioOtpSender(url, url, "AC123", "tok", remetente,
                 "Bikinho: seu codigo de acesso e {codigo}.");
     }
 
@@ -75,7 +78,41 @@ class TwilioOtpSenderTest {
 
     @Test
     void semCredenciaisNaoSobe() {
-        assertThatThrownBy(() -> new TwilioOtpSender("http://x", "", "tok", "MG1", "{codigo}")).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new TwilioOtpSender("http://x", "AC1", "tok", "MG1", "sem codigo")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new TwilioOtpSender("http://x", "http://x", "", "tok", "MG1", "{codigo}")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new TwilioOtpSender("http://x", "http://x", "AC1", "tok", "MG1", "sem codigo")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void numeroSemMaisEhNormalizado() {
+        sender("5511999990000").enviar("5511988881020", "123456");
+        assertThat(corpo.get()).contains("From=+5511999990000");
+    }
+
+    @Test
+    void verifyEnviaSemTextoProprioEConfereNaTwilio() {
+        var s = sender("VA777");
+        assertThat(s.codigoProprio()).isTrue();
+        s.enviar("5511988881020", "ignorado");
+        assertThat(caminho.get()).isEqualTo("/v2/Services/VA777/Verifications");
+        assertThat(corpo.get()).contains("To=+5511988881020", "Channel=sms", "Locale=pt-br").doesNotContain("ignorado", "Body");
+
+        resposta.set(200);
+        json.set("{\"status\":\"approved\"}");
+        assertThat(s.conferir("5511988881020", "654321")).isTrue();
+        assertThat(caminho.get()).isEqualTo("/v2/Services/VA777/VerificationCheck");
+        assertThat(corpo.get()).contains("Code=654321");
+
+        json.set("{\"status\":\"pending\"}");
+        assertThat(s.conferir("5511988881020", "000000")).isFalse();
+        resposta.set(404);
+        json.set("{\"code\":20404}");
+        assertThat(s.conferir("5511988881020", "000000")).isFalse();
+    }
+
+    @Test
+    void verifyComLimiteDaTwilioVira429() {
+        resposta.set(429);
+        assertThatThrownBy(() -> sender("VA1").enviar("5511988881020", "1"))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(429));
     }
 }

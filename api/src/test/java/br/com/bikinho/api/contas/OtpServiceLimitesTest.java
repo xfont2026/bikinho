@@ -85,4 +85,27 @@ class OtpServiceLimitesTest {
     void mascaraOTelefoneNoLog() {
         assertThat(OtpService.mascarar(TEL)).isEqualTo("*********1020");
     }
+
+    @Test
+    void comVerifyQuemConfereEhOProvedorEAsTentativasContamDoMesmoJeito() {
+        var otpLocal = new OtpCodigo(TEL, IP, "hash-de-um-codigo-que-ninguem-recebeu", java.time.Instant.now().plusSeconds(300));
+        when(repo.findFirstByTelefoneOrderByCriadoEmDesc(TEL)).thenReturn(Optional.of(otpLocal));
+        when(sender.codigoProprio()).thenReturn(true);
+        when(sender.conferir(TEL, "111111")).thenReturn(false);
+        when(sender.conferir(TEL, "222222")).thenReturn(true);
+
+        assertThat(codigoInvalido(() -> otp.validar(TEL, "111111"))).isTrue();
+        otp.validar(TEL, " 222222 ");
+        assertThat(otpLocal.tentativas).isEqualTo(2);
+        assertThat(otpLocal.usado).isTrue();
+    }
+
+    static boolean codigoInvalido(Runnable r) {
+        try {
+            r.run();
+            return false;
+        } catch (ApiException e) {
+            return e.getStatusCode().value() == 401;
+        }
+    }
 }

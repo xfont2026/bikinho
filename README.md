@@ -122,8 +122,16 @@ Em produção o código de login vai por SMS pela Twilio. No `infra/.env` (ou no
 BIKINHO_OTP_SENDER=twilio
 BIKINHO_TWILIO_ACCOUNT_SID=AC...     # Console da Twilio → Account Info
 BIKINHO_TWILIO_AUTH_TOKEN=...
-BIKINHO_TWILIO_REMETENTE=MG...       # Messaging Service (recomendado) ou um número +...
+BIKINHO_TWILIO_REMETENTE=VA...       # Verify Service (recomendado), Messaging Service MG... ou número +...
 ```
+
+O remetente decide o modo:
+
+- **`VA...` — Twilio Verify (recomendado no Brasil).** A Twilio escolhe o remetente que entrega no Brasil, gera, envia
+  e confere o código (texto em português, com aviso de "não compartilhe"). A API continua aplicando os limites abaixo
+  antes de pedir o envio. Crie em Console → Identity → Verify → Services, só com o canal SMS.
+- **`MG...` ou `+...`** — a API gera o código e envia o texto de `BIKINHO_OTP_MENSAGEM`. O número precisa ter SMS
+  habilitado (números brasileiros da Twilio geralmente são só voz).
 
 Limites de envio, contados no banco (valem entre reinícios e com várias instâncias):
 
