@@ -2,6 +2,7 @@
   "expo": {
     "name": "bikinho",
     "slug": "bikinho",
+    "owner": "bikinhoxfont",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -44,6 +45,11 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c5043d7a-9d04-4911-a32c-7c82b83527df"
+      }
     }
   }
 }
