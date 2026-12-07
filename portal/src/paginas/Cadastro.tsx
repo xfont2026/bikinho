@@ -67,7 +67,7 @@ export function Cadastro() {
           </label>
           <label className="check">
             <input type="checkbox" {...register("consentimento")} />
-            <span>Li e aceito os termos de uso e a política de privacidade. Meu telefone e endereço só são mostrados à outra parte depois que o bico é pago.</span>
+            <span>Li e aceito os <a href="/termos" target="_blank" rel="noreferrer">termos de uso</a> e a <a href="/privacidade" target="_blank" rel="noreferrer">política de privacidade</a>. Meu telefone e endereço só são mostrados à outra parte depois que o bico é pago.</span>
           </label>
           {e.consentimento && <p className="campo"><span className="erro">{e.consentimento.message}</span></p>}
           <button className="btn bico largo" disabled={formState.isSubmitting}>Criar conta</button>

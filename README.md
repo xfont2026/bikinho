@@ -153,6 +153,21 @@ Só celular brasileiro (55 + DDD + 9 + 8 dígitos) recebe código: fixo e númer
 O limite por IP depende do IP real do cliente: em produção a API fica atrás de um proxy (Caddy/nginx) que **sobrescreve**
 `X-Forwarded-For`, e a porta da API não fica exposta na internet. Códigos com mais de 2 dias são apagados de hora em hora.
 
+## Privacidade (LGPD) e segurança
+
+- **Termos e privacidade:** páginas públicas do portal em `/termos` e `/privacidade` (`portal/src/paginas/Legal.tsx`).
+  São um **rascunho**: revisar com advogado e preencher razão social, CNPJ, e-mail do encarregado e foro. Ao mudar o
+  texto, suba `BIKINHO_TERMOS_VERSAO`; a versão aceita fica gravada em cada conta. O app abre essas páginas no
+  navegador a partir de `EXPO_PUBLIC_PORTAL_URL` (é também a URL de privacidade pedida pela App Store e pela Play Store).
+- **Baixar meus dados:** `GET /me/dados` (portal: Conta/Perfil; app: Perfil).
+- **Excluir conta:** `DELETE /me`. Recusa com bico em andamento; cancela os abertos; apaga sessões, aparelhos, área,
+  habilidades, preferências, conta de recebimento e códigos de SMS; anonimiza nome, telefone, e-mail e endereços.
+  Bicos e pagamentos ficam (sem dados pessoais) por obrigação legal. O mesmo número pode criar uma conta nova.
+- **Limite de requisições por IP e por minuto**, antes da autenticação: login `BIKINHO_LIMITE_AUTH` (30), rotas
+  públicas `BIKINHO_LIMITE_PUBLICAS` (60), resto `BIKINHO_LIMITE_GERAL` (300). Contagem em memória, por instância.
+- **Swagger/openapi.json desligados por padrão** (`BIKINHO_API_DOCS=false`); o docker-compose de dev liga.
+- **Testes de acesso indevido (IDOR):** `FluxoBicoTests.ninguemVeNemMexeEmBicoOuPagamentoDosOutros`.
+
 ## Ciclo do bico
 
 ```

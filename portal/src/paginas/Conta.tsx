@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, dados } from "../api";
 import { AvisoErro } from "../componentes/Erro";
+import { PainelPrivacidade } from "../componentes/Privacidade";
 import { useToast } from "../componentes/Toast";
 import { telefone } from "../formato";
 import { useSessao } from "../sessao";
@@ -46,6 +47,7 @@ export function Conta() {
           </ol>
         </div>
       </div>
+      <div style={{ marginTop: 16 }}><PainelPrivacidade /></div>
     </>
   );
 }

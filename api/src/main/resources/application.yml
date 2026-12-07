@@ -26,13 +26,23 @@ management:
       exposure:
         include: health,info
 
+# Documentação da API: desligada por padrão (não expor o mapa da API em produção); o docker-compose de dev liga.
 springdoc:
   api-docs:
+    enabled: ${BIKINHO_API_DOCS:false}
     path: /api/v1/openapi.json
   swagger-ui:
+    enabled: ${BIKINHO_API_DOCS:false}
     path: /api/v1/docs
 
 bikinho:
+  # Freio por IP e por minuto (0 desliga). Login é o mais apertado; o SMS ainda tem os limites próprios do OTP.
+  limites:
+    auth-por-minuto: ${BIKINHO_LIMITE_AUTH:30}
+    publicas-por-minuto: ${BIKINHO_LIMITE_PUBLICAS:60}
+    geral-por-minuto: ${BIKINHO_LIMITE_GERAL:300}
+  # Versão dos termos de uso e da política de privacidade em vigor; gravada no cadastro de quem aceita.
+  termos-versao: ${BIKINHO_TERMOS_VERSAO:2026-12-04}
   jwt:
     # Em produção, defina BIKINHO_JWT_SECRET com pelo menos 32 caracteres aleatórios.
     secret: ${BIKINHO_JWT_SECRET:dev-secret-troque-em-producao-0123456789abcdef}

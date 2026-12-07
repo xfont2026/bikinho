@@ -302,3 +302,15 @@ dialog .acoes { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: 
 /* ---------- admin: bicos ---------- */
 .segmentos { display: flex; gap: 8px; margin-bottom: 14px; }
 .confirma { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 14px; }
+
+/* Termos e privacidade */
+.legal { max-width: 760px; }
+.legal-topo { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+.legal-topo nav { display: flex; gap: 16px; }
+.legal-topo nav a[aria-current="page"] { font-weight: 700; text-decoration: none; }
+.legal article h1 { margin-bottom: 4px; }
+.legal article h2 { font-size: 1.1rem; margin: 26px 0 8px; }
+.legal article p, .legal article li { line-height: 1.6; }
+.legal article ul, .legal article ol { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+
+.excluir-conta { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }

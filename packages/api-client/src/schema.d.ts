@@ -46,7 +46,7 @@ export interface paths {
         get: operations["me"];
         put: operations["atualizar"];
         post?: never;
-        delete?: never;
+        delete: operations["excluir"];
         options?: never;
         head?: never;
         patch?: never;
@@ -476,6 +476,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["retorno"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/dados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dados"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1047,6 +1063,24 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["MeDto"];
                 };
+            };
+        };
+    };
+    excluir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1772,6 +1806,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    dados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };

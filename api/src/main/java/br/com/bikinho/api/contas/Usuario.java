@@ -24,6 +24,8 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     private Status status = Status.ATIVO;
     private Instant consentimentoEm;
+    private String termosVersao;
+    private Instant excluidoEm;
     private Instant criadoEm;
 
     protected Usuario() {}
@@ -39,6 +41,24 @@ public class Usuario {
         this.nome = nome;
         this.email = email;
         this.consentimentoEm = Instant.now();
+    }
+
+    public void aceitarTermos(String versao) {
+        this.termosVersao = versao;
+        this.consentimentoEm = Instant.now();
+    }
+
+    /**
+     * Exclusão a pedido (LGPD): some tudo que identifica a pessoa. O id fica, porque bicos, pagamentos e avaliações
+     * precisam ser guardados por obrigação legal e fiscal; o telefone vira um valor que nunca mais entra (o mesmo
+     * número pode criar uma conta nova do zero).
+     */
+    public void anonimizar() {
+        this.nome = "Conta excluída";
+        this.email = null;
+        this.telefone = "x" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+        this.status = Status.EXCLUIDO;
+        this.excluidoEm = Instant.now();
     }
 
     public void atualizarDados(String nome, String email) {
@@ -61,4 +81,6 @@ public class Usuario {
     public String getEmail() { return email; }
     public Status getStatus() { return status; }
     public Instant getCriadoEm() { return criadoEm; }
+    public Instant getConsentimentoEm() { return consentimentoEm; }
+    public String getTermosVersao() { return termosVersao; }
 }

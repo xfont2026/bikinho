@@ -126,6 +126,17 @@
                         }
                     }
                 }
+            },
+            "delete": {
+                "tags": [
+                    "privacidade-controller"
+                ],
+                "operationId": "excluir",
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
             }
         },
         "/api/v1/me/avisos": {
@@ -1048,6 +1059,27 @@
                 "responses": {
                     "200": {
                         "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/me/dados": {
+            "get": {
+                "tags": [
+                    "privacidade-controller"
+                ],
+                "operationId": "dados",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        }
                     }
                 }
             }

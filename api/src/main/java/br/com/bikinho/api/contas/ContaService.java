@@ -17,9 +17,12 @@ public class ContaService {
     private final OtpService otp;
     private final TokenService tokens;
     private final Set<String> telefonesAdmin;
+    private final String termosVersao;
 
     ContaService(UsuarioRepository usuarios, OtpService otp, TokenService tokens,
-                 @Value("${bikinho.admin-telefones}") String telefonesAdmin) {
+                 @Value("${bikinho.admin-telefones}") String telefonesAdmin,
+                 @Value("${bikinho.termos-versao}") String termosVersao) {
+        this.termosVersao = termosVersao;
         this.usuarios = usuarios;
         this.otp = otp;
         this.tokens = tokens;
@@ -59,6 +62,7 @@ public class ContaService {
             throw ApiException.invalido("consentimento_obrigatorio", "É preciso aceitar os termos e a política de privacidade.");
         }
         u.completarCadastro(tipo, nome.trim(), email);
+        u.aceitarTermos(termosVersao);
         return u;
     }
 

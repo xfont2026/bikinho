@@ -25,6 +25,7 @@ services:
         condition: service_healthy
     environment:
       BIKINHO_DB_URL: jdbc:postgresql://postgres:5432/bikinho
+      BIKINHO_API_DOCS: ${BIKINHO_API_DOCS:-true}  # dev: Swagger e openapi.json; em produção, false
       BIKINHO_DB_USER: bikinho
       BIKINHO_DB_PASSWORD: bikinho
       BIKINHO_OTP_SENDER: ${BIKINHO_OTP_SENDER:-log}  # "log": código em docker compose logs api; "twilio": SMS de verdade

@@ -1,6 +1,7 @@
 package br.com.bikinho.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -19,7 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Ciclo completo do MVP contra um PostGIS real: cadastro, match por raio, aceite, pagamento, conclusão, confirmação. */
-@SpringBootTest(properties = {"bikinho.otp.sender=teste", "bikinho.push.sender=teste", "bikinho.push.silencio-padrao=", "bikinho.admin-telefones=11900000000"})
+@SpringBootTest(properties = {"bikinho.otp.sender=teste", "bikinho.push.sender=teste", "bikinho.push.silencio-padrao=", "bikinho.limites.auth-por-minuto=0", "bikinho.limites.geral-por-minuto=0", "bikinho.admin-telefones=11900000000"})
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, OtpCapturado.class, PushCapturado.class})
 class FluxoBicoTests {
@@ -283,6 +284,95 @@ class FluxoBicoTests {
 
         mvc.perform(com(rafa, put("/api/v1/me/avisos")).content("{\"bicosNovos\":true,\"silencioInicio\":22}"))
                 .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void ninguemVeNemMexeEmBicoOuPagamentoDosOutros() throws Exception {
+        String dona = cadastrar("11977800001", "FORNECEDOR", "Dona do bico");
+        String outra = cadastrar("11977800002", "FORNECEDOR", "Outra contratante");
+        String joao = cadastrar("11977800003", "PRESTADOR", "João Pereira");
+        String intruso = cadastrar("11977800004", "PRESTADOR", "Prestador intruso");
+        definirArea(joao, SAUDE, 8);
+        definirArea(intruso, SAUDE, 8);
+        String id = JsonPath.read(mvc.perform(com(dona, post("/api/v1/bicos")).content(novoBico()))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        mvc.perform(com(joao, post("/api/v1/bicos/" + id + "/aceitar"))).andExpect(status().isOk());
+
+        // outra contratante: não vê, não paga, não cancela, não recusa, não confirma
+        mvc.perform(com(outra, get("/api/v1/bicos/" + id))).andExpect(status().is4xxClientError());
+        mvc.perform(com(outra, get("/api/v1/bicos/" + id + "/prestadores-no-raio"))).andExpect(status().is4xxClientError());
+        mvc.perform(com(outra, get("/api/v1/bicos/" + id + "/pagamento"))).andExpect(status().is4xxClientError());
+        mvc.perform(com(outra, post("/api/v1/bicos/" + id + "/pagamento"))).andExpect(status().is4xxClientError());
+        mvc.perform(com(outra, post("/api/v1/bicos/" + id + "/cancelar"))).andExpect(status().is4xxClientError());
+        mvc.perform(com(outra, post("/api/v1/bicos/" + id + "/recusar-prestador"))).andExpect(status().is4xxClientError());
+        mvc.perform(com(outra, get("/api/v1/bicos/meus"))).andExpect(jsonPath("$.itens.length()").value(0));
+
+        // prestador que não reservou: não vê endereço nem contato, não desiste nem conclui pelo outro
+        mvc.perform(com(intruso, get("/api/v1/bicos/" + id)))
+                .andExpect(jsonPath("$.endereco").doesNotExist()).andExpect(jsonPath("$.fornecedor.telefone").doesNotExist());
+        mvc.perform(com(intruso, post("/api/v1/bicos/" + id + "/desistir"))).andExpect(status().is4xxClientError());
+        mvc.perform(com(intruso, post("/api/v1/bicos/" + id + "/concluir"))).andExpect(status().is4xxClientError());
+        mvc.perform(com(intruso, get("/api/v1/bicos/" + id + "/pagamento"))).andExpect(status().is4xxClientError());
+
+        // ninguém fora do admin entra no admin, nem cancela pelo suporte
+        for (String quem : new String[] {dona, joao}) {
+            mvc.perform(com(quem, get("/api/v1/admin/bicos"))).andExpect(status().isForbidden());
+            mvc.perform(com(quem, post("/api/v1/admin/bicos/" + id + "/cancelar"))).andExpect(status().isForbidden());
+            mvc.perform(com(quem, get("/api/v1/admin/usuarios"))).andExpect(status().isForbidden());
+        }
+        // sem token, nada
+        mvc.perform(get("/api/v1/bicos/" + id)).andExpect(status().isUnauthorized());
+
+        mvc.perform(com(dona, get("/api/v1/bicos/" + id))).andExpect(jsonPath("$.status").value("AGUARDANDO_PAGAMENTO"));
+    }
+
+    @Test
+    void exportarDadosEExcluirAConta() throws Exception {
+        String forn = cadastrar("11977810001", "FORNECEDOR", "Carla Souza");
+        String rafa = cadastrar("11977810002", "PRESTADOR", "Rafa Santos");
+        String admin = entrar("11900000000").accessToken;
+        definirArea(rafa, SAUDE, 8);
+        registrarAparelho(rafa, "ExponentPushToken[rafaCCCCCCCCCCCC]");
+        String emAndamento = JsonPath.read(mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico()))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        String aberto = JsonPath.read(mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico()))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + emAndamento + "/aceitar"))).andExpect(status().isOk());
+
+        mvc.perform(com(forn, get("/api/v1/me/dados")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conta.telefone").value("5511977810001"))
+                .andExpect(jsonPath("$.conta.termosVersao").isNotEmpty())
+                .andExpect(jsonPath("$.bicos.length()").value(2));
+        mvc.perform(com(rafa, get("/api/v1/me/dados")))
+                .andExpect(jsonPath("$.areaDeAtendimento.length()").value(1))
+                .andExpect(jsonPath("$.aparelhosComAvisos[0].plataforma").value("android"))
+                .andExpect(jsonPath("$.aparelhosComAvisos[0].token").doesNotExist());
+
+        // bico em andamento segura a exclusão dos dois lados
+        mvc.perform(com(rafa, delete("/api/v1/me"))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("conta_com_bicos_em_andamento"));
+        mvc.perform(com(forn, delete("/api/v1/me"))).andExpect(status().isConflict());
+        mvc.perform(com(admin, delete("/api/v1/me"))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("admin_nao_exclui"));
+
+        mvc.perform(com(forn, post("/api/v1/bicos/" + emAndamento + "/cancelar"))).andExpect(status().isOk());
+        mvc.perform(com(rafa, delete("/api/v1/me"))).andExpect(status().isNoContent());
+        mvc.perform(com(forn, delete("/api/v1/me"))).andExpect(status().isNoContent());
+
+        // o token deixa de valer na hora; o bico aberto foi cancelado e perdeu o endereço
+        mvc.perform(com(forn, get("/api/v1/me"))).andExpect(status().isUnauthorized());
+        assertThat(jdbc.sql("SELECT status FROM bico WHERE id = :b").param("b", java.util.UUID.fromString(aberto))
+                .query(String.class).single()).isEqualTo("CANCELADO");
+        assertThat(jdbc.sql("SELECT count(*) FROM bico WHERE endereco <> 'Endereço removido'").query(Integer.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT count(*) FROM usuario WHERE telefone IN ('5511977810001','5511977810002') OR nome IN ('Carla Souza','Rafa Santos')")
+                .query(Integer.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT count(*) FROM dispositivo_push").query(Integer.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT count(*) FROM prestador_area").query(Integer.class).single()).isZero();
+
+        // o mesmo número pode voltar, como conta nova
+        String nova = entrar("11977810001").accessToken;
+        mvc.perform(com(nova, get("/api/v1/me"))).andExpect(jsonPath("$.cadastroCompleto").value(false));
     }
 
     @Test

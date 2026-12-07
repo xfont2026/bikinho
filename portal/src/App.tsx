@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import type { TipoUsuario } from "@bikinho/api-client";
 import { Carregando } from "./componentes/Estado";
 import { Moldura } from "./componentes/Moldura";
@@ -10,6 +10,7 @@ import { BicosPerto } from "./paginas/BicosPerto";
 import { Cadastro } from "./paginas/Cadastro";
 import { Conta } from "./paginas/Conta";
 import { Entrada } from "./paginas/Entrada";
+import { Legal } from "./paginas/Legal";
 import { MeusBicos } from "./paginas/MeusBicos";
 import { MeusTrabalhos } from "./paginas/MeusTrabalhos";
 import { PerfilPrestador } from "./paginas/PerfilPrestador";
@@ -20,6 +21,9 @@ const INICIO: Record<TipoUsuario, string> = { FORNECEDOR: "/meus-bicos", PRESTAD
 
 export function App() {
   const { carregando, me } = useSessao();
+  const { pathname } = useLocation();
+  // termos e privacidade são públicos: abrem logado ou não (link do cadastro, das lojas de app)
+  if (pathname === "/termos" || pathname === "/privacidade") return <Legal />;
   if (carregando) return <main><Carregando /></main>;
   if (!me) return <Routes><Route path="*" element={<Entrada />} /></Routes>;
   if (!me.cadastroCompleto) return <Routes><Route path="*" element={<Cadastro />} /></Routes>;

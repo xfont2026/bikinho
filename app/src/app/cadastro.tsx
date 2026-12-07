@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { api, dados } from "@/api";
+import { abrirPrivacidade, abrirTermos } from "@/componentes/Privacidade";
 import { Aviso, Botao, Campo, T, Tela } from "@/componentes/ui";
 import { useSessao } from "@/sessao";
 import { cor } from "@/tema";
@@ -45,7 +46,10 @@ export default function Cadastro() {
           {aceite && <T style={{ color: "#fff", fontSize: 14, lineHeight: 16 }}>✓</T>}
         </View>
         <T style={{ flex: 1, fontSize: 14, color: cor.tinta2 }}>
-          Li e aceito os termos de uso e a política de privacidade. Meu telefone só aparece para o contratante depois que o bico é pago.
+          Li e aceito os{" "}
+          <T style={{ fontSize: 14, textDecorationLine: "underline" }} onPress={abrirTermos}>termos de uso</T> e a{" "}
+          <T style={{ fontSize: 14, textDecorationLine: "underline" }} onPress={abrirPrivacidade}>política de privacidade</T>.
+          Meu telefone só aparece para o contratante depois que o bico é pago.
         </T>
       </Pressable>
       <Botao titulo="Criar conta de prestador" carregando={enviando} disabled={!nomeOk || !emailOk || !aceite} onPress={enviar} />

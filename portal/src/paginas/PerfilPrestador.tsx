@@ -10,6 +10,7 @@ import { useToast } from "../componentes/Toast";
 import { telefone } from "../formato";
 import { useSessao } from "../sessao";
 import { usePerfilPrestador, useSalvarArea } from "./usePrestador";
+import { PainelPrivacidade } from "../componentes/Privacidade";
 
 export function PerfilPrestador() {
   const { me } = useSessao();
@@ -97,6 +98,7 @@ export function PerfilPrestador() {
           </div>
         </div>
       </div>
+      <div style={{ marginTop: 16 }}><PainelPrivacidade /></div>
     </>
   );
 }
