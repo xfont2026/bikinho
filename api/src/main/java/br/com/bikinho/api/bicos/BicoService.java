@@ -6,11 +6,15 @@ import br.com.bikinho.api.comum.Cursor;
 import br.com.bikinho.api.contas.TipoUsuario;
 import br.com.bikinho.api.pagamentos.RecebimentoService;
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -27,10 +31,21 @@ public class BicoService {
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher eventos;
     private final RecebimentoService recebimento;
+    private final Duration prazoContestacao;
+
+    /** Datas dos bicos são do fuso de São Paulo. */
+    static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+    /** O fornecedor cancela um bico já pago, com estorno integral, até este tempo antes do início do dia marcado. */
+    static final Duration ANTECEDENCIA_CANCELAMENTO = Duration.ofHours(24);
+
+    public enum Motivo { NAO_COMPARECEU, SERVICO_INCOMPLETO, SERVICO_MAL_FEITO, OUTRO }
+
+    public enum Decisao { LIBERAR, ESTORNAR }
 
     BicoService(BicoRepository bicos, CatalogoService catalogo, MatchService match, JdbcClient jdbc, ApplicationEventPublisher eventos,
-                RecebimentoService recebimento) {
+                RecebimentoService recebimento, @Value("${bikinho.confirmacao-automatica}") Duration prazoContestacao) {
         this.recebimento = recebimento;
+        this.prazoContestacao = prazoContestacao;
         this.bicos = bicos;
         this.catalogo = catalogo;
         this.match = match;
@@ -70,13 +85,22 @@ public class BicoService {
         return transicionar(b, StatusBico.AGUARDANDO_PAGAMENTO, prestador);
     }
 
-    /** Desfaz a reserva antes do pagamento: o prestador desiste ou o fornecedor recusa. O bico volta a ficar aberto. */
+    /**
+     * Desfaz a reserva: antes do pagamento, o prestador desiste ou o fornecedor recusa; depois do pagamento (ACEITO),
+     * só o prestador pode desistir, e o contratante é estornado. O bico volta a ficar aberto.
+     */
     @Transactional
     public Bico liberar(UUID usuario, UUID id) {
         Bico b = travar(id);
-        exigir(b, StatusBico.AGUARDANDO_PAGAMENTO);
-        if (!b.doPrestador(usuario) && !b.doFornecedor(usuario)) {
-            throw ApiException.proibido("Só o fornecedor ou o prestador reservado podem liberar o bico.");
+        if (b.getStatus() == StatusBico.ACEITO) {
+            if (!b.doPrestador(usuario)) {
+                throw ApiException.proibido("Depois do pagamento só o prestador pode desistir; o contratante cancela o bico.");
+            }
+        } else {
+            exigir(b, StatusBico.AGUARDANDO_PAGAMENTO);
+            if (!b.doPrestador(usuario) && !b.doFornecedor(usuario)) {
+                throw ApiException.proibido("Só o fornecedor ou o prestador reservado podem liberar o bico.");
+            }
         }
         b.liberarPrestador();
         return transicionar(b, StatusBico.ABERTO, usuario);
@@ -128,11 +152,85 @@ public class BicoService {
         if (!b.doFornecedor(fornecedor)) {
             throw ApiException.proibido("Só o fornecedor deste bico pode cancelá-lo.");
         }
-        if (b.getStatus() != StatusBico.ABERTO && b.getStatus() != StatusBico.AGUARDANDO_PAGAMENTO) {
-            throw ApiException.conflito("cancelamento_indisponivel",
-                    "Depois do pagamento o cancelamento passa pelo suporte (regras de contestação ainda em definição).");
+        switch (b.getStatus()) {
+            case ABERTO, AGUARDANDO_PAGAMENTO -> { }
+            case ACEITO -> {
+                if (!Instant.now().isBefore(prazoCancelamento(b))) {
+                    throw ApiException.conflito("cancelamento_fora_do_prazo",
+                            "Depois do pagamento dá para cancelar até 24 h antes da data. Agora, se o prestador não vier, conteste o bico.");
+                }
+            }
+            default -> throw ApiException.conflito("cancelamento_indisponivel",
+                    "Esse bico não pode mais ser cancelado. Se algo deu errado com o serviço, conteste.");
         }
         return transicionar(b, StatusBico.CANCELADO, fornecedor);
+    }
+
+    /**
+     * Fornecedor contesta: depois de "concluído", dentro do prazo de confirmação; ou com o bico pago e a data já passada
+     * sem conclusão (prestador não apareceu). O bico para em EM_CONTESTACAO até o suporte decidir.
+     */
+    @Transactional
+    public Bico contestar(UUID fornecedor, UUID id, Motivo motivo, String descricao) {
+        Bico b = travar(id);
+        if (!b.doFornecedor(fornecedor)) {
+            throw ApiException.proibido("Só o fornecedor deste bico pode contestá-lo.");
+        }
+        if (!podeContestar(b)) {
+            throw ApiException.conflito("contestacao_indisponivel", b.getStatus() == StatusBico.ACEITO
+                    ? "Antes da data marcada não dá para contestar. Fale com o prestador ou cancele até 24 h antes."
+                    : "Esse bico não pode mais ser contestado.");
+        }
+        jdbc.sql("INSERT INTO contestacao (id, bico_id, autor_id, motivo, descricao) VALUES (?, ?, ?, ?, ?)")
+                .params(UUID.randomUUID(), id, fornecedor, motivo.name(), descricao.trim()).update();
+        return transicionar(b, StatusBico.EM_CONTESTACAO, fornecedor);
+    }
+
+    /** O prestador conta o lado dele, uma vez, para o suporte decidir. */
+    @Transactional
+    public Bico responderContestacao(UUID prestador, UUID id, String resposta) {
+        Bico b = travar(id);
+        exigir(b, StatusBico.EM_CONTESTACAO);
+        if (!b.doPrestador(prestador)) {
+            throw ApiException.proibido("Só o prestador deste bico pode responder à contestação.");
+        }
+        int n = jdbc.sql("UPDATE contestacao SET resposta = ?, respondida_em = now() WHERE bico_id = ? AND resposta IS NULL")
+                .params(resposta.trim(), id).update();
+        if (n == 0) {
+            throw ApiException.conflito("contestacao_ja_respondida", "Você já respondeu a essa contestação.");
+        }
+        return b;
+    }
+
+    /** Suporte decide a contestação: liberar paga o prestador (PAGO); estornar devolve tudo ao contratante (CANCELADO). */
+    @Transactional
+    public Bico decidirContestacao(UUID admin, UUID id, Decisao decisao, String observacao) {
+        Bico b = travar(id);
+        exigir(b, StatusBico.EM_CONTESTACAO);
+        jdbc.sql("""
+                UPDATE contestacao SET decisao = ?, observacao_suporte = ?, decidida_por = ?, decidida_em = now()
+                WHERE bico_id = ?
+                """).params(decisao == Decisao.LIBERAR ? "LIBERADO" : "ESTORNADO", observacao == null ? null : observacao.trim(), admin, id)
+                .update();
+        return transicionar(b, decisao == Decisao.LIBERAR ? StatusBico.PAGO : StatusBico.CANCELADO, admin);
+    }
+
+    /** Até quando o fornecedor cancela um bico pago com estorno integral: 24 h antes do início do dia marcado. */
+    public static Instant prazoCancelamento(Bico b) {
+        return b.getData().atStartOfDay(FUSO).toInstant().minus(ANTECEDENCIA_CANCELAMENTO);
+    }
+
+    /** Até quando o fornecedor confirma ou contesta um bico concluído; depois disso ele é confirmado sozinho. */
+    public Instant prazoContestacao(Bico b) {
+        return b.getConcluidoEm() == null ? null : b.getConcluidoEm().plus(prazoContestacao);
+    }
+
+    private boolean podeContestar(Bico b) {
+        return switch (b.getStatus()) {
+            case CONCLUIDO -> Instant.now().isBefore(prazoContestacao(b));
+            case ACEITO -> LocalDate.now(FUSO).isAfter(b.getData());
+            default -> false;
+        };
     }
 
     /** Suporte (admin) cancela em qualquer etapa antes de PAGO; com pagamento retido, isso estorna o contratante. */
@@ -188,8 +286,19 @@ public class BicoService {
                 if (forn) a.addAll(List.of("pagar", "recusar_prestador", "cancelar"));
                 if (prest) a.add("desistir");
             }
-            case ACEITO -> { if (prest) a.add("concluir"); }
-            case CONCLUIDO -> { if (forn) a.add("confirmar"); }
+            case ACEITO -> {
+                if (prest) a.addAll(List.of("concluir", "desistir"));
+                if (forn && Instant.now().isBefore(prazoCancelamento(b))) a.add("cancelar");
+                if (forn && podeContestar(b)) a.add("contestar");
+            }
+            case CONCLUIDO -> {
+                if (forn) a.add("confirmar");
+                if (forn && podeContestar(b)) a.add("contestar");
+            }
+            case EM_CONTESTACAO -> {
+                if (prest && contestacaoSemResposta(b.getId())) a.add("responder_contestacao");
+                if (tipo == TipoUsuario.ADMIN) a.add("decidir_contestacao");
+            }
             default -> { }
         }
         return a;
@@ -197,8 +306,13 @@ public class BicoService {
 
     /** Endereço completo e telefones só aparecem para as partes depois que o pagamento foi retido. */
     public boolean revelaContato(Bico b, UUID usuario) {
-        return Set.of(StatusBico.ACEITO, StatusBico.CONCLUIDO, StatusBico.PAGO).contains(b.getStatus())
+        return Set.of(StatusBico.ACEITO, StatusBico.CONCLUIDO, StatusBico.EM_CONTESTACAO, StatusBico.PAGO).contains(b.getStatus())
                 && (b.doFornecedor(usuario) || b.doPrestador(usuario));
+    }
+
+    private boolean contestacaoSemResposta(UUID bico) {
+        return jdbc.sql("SELECT resposta IS NULL FROM contestacao WHERE bico_id = ?").param(bico).query(Boolean.class)
+                .optional().orElse(false);
     }
 
     private Bico travar(UUID id) {

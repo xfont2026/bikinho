@@ -24,6 +24,12 @@ public interface PagamentoGateway {
     /** Valida a assinatura e traduz o webhook. Vazio = ignorar. */
     Optional<EventoWebhook> interpretar(Map<String, String> cabecalhos, Map<String, String> parametros, String corpo);
 
+    /**
+     * Por quanto tempo, no máximo, o provedor segura o dinheiro antes de liberá-lo sozinho. Nulo = até a API mandar.
+     * Bicos com data além desse horizonte não podem ser pagos (o dinheiro sairia antes da confirmação).
+     */
+    default java.time.Duration retencaoMaxima() { return null; }
+
     /** Se o prestador precisa conectar a própria conta no provedor antes de aceitar bicos. */
     default boolean exigeContaDoRecebedor() { return false; }
 
@@ -39,8 +45,9 @@ public interface PagamentoGateway {
 
     record DadosCobranca(String descricao, String emailPagador) {}
 
+    /** modalidade: como o dinheiro ficou no provedor ("split", "retencao"); nulo quando não se aplica. */
     record Cobranca(String idExterno, Pagamento.Status status, String checkoutUrl, String pixCopiaECola,
-                    String pixQrBase64, Instant pixExpiraEm) {}
+                    String pixQrBase64, Instant pixExpiraEm, String modalidade) {}
 
     record EventoWebhook(String idExterno, Pagamento.Status status) {}
 

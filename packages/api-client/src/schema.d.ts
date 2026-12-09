@@ -276,6 +276,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bicos/{id}/contestar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["contestar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bicos/{id}/contestacao/resposta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["responderContestacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bicos/{id}/confirmar": {
         parameters: {
             query?: never;
@@ -420,6 +452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/bicos/{id}/contestacao/decisao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decidirContestacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/bicos/{id}/cancelar": {
         parameters: {
             query?: never;
@@ -492,6 +540,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["dados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enderecos/reverso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reverso"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enderecos/cep/{cep}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["porCep"];
         put?: never;
         post?: never;
         delete?: never;
@@ -791,7 +871,7 @@ export interface components {
             taxaContratantePct?: number;
             split?: components["schemas"]["Split"];
             /** @enum {string} */
-            status?: "ABERTO" | "AGUARDANDO_PAGAMENTO" | "ACEITO" | "CONCLUIDO" | "PAGO" | "CANCELADO";
+            status?: "ABERTO" | "AGUARDANDO_PAGAMENTO" | "ACEITO" | "CONCLUIDO" | "EM_CONTESTACAO" | "PAGO" | "CANCELADO";
             /** Format: date */
             data?: string;
             bairro?: string;
@@ -806,11 +886,29 @@ export interface components {
             acoes?: string[];
             /** Format: date-time */
             criadoEm?: string;
+            /** Format: date-time */
+            prazoCancelamento?: string;
+            /** Format: date-time */
+            prazoContestacao?: string;
+            contestacao?: components["schemas"]["Contestacao"];
         };
         CategoriaResumo: {
             id?: string;
             nome?: string;
             unidade?: string;
+        };
+        Contestacao: {
+            motivo?: string;
+            descricao?: string;
+            /** Format: date-time */
+            criadaEm?: string;
+            resposta?: string;
+            /** Format: date-time */
+            respondidaEm?: string;
+            decisao?: string;
+            observacaoSuporte?: string;
+            /** Format: date-time */
+            decididaEm?: string;
         };
         Pessoa: {
             /** Format: uuid */
@@ -838,6 +936,14 @@ export interface components {
             /** Format: date-time */
             pixExpiraEm?: string;
         };
+        PedidoContestacao: {
+            /** @enum {string} */
+            motivo: "NAO_COMPARECEU" | "SERVICO_INCOMPLETO" | "SERVICO_MAL_FEITO" | "OUTRO";
+            descricao: string;
+        };
+        PedidoResposta: {
+            resposta: string;
+        };
         PedidoConfirmacao: {
             /** Format: int32 */
             nota?: number;
@@ -863,6 +969,11 @@ export interface components {
         RespostaOtp: {
             codigoDev?: string;
         };
+        PedidoDecisao: {
+            /** @enum {string} */
+            decisao: "LIBERAR" | "ESTORNAR";
+            observacao?: string;
+        };
         PerfilPrestadorDto: {
             area?: components["schemas"]["AreaDto"];
             habilidades?: string[];
@@ -880,6 +991,24 @@ export interface components {
             provedor?: string;
             /** Format: date-time */
             conectadoEm?: string;
+        };
+        Local: {
+            bairro?: string;
+            cidade?: string;
+            uf?: string;
+            cep?: string;
+        };
+        Endereco: {
+            cep?: string;
+            logradouro?: string;
+            bairro?: string;
+            cidade?: string;
+            uf?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            precisao?: string;
         };
         CategoriaDto: {
             id?: string;
@@ -959,11 +1088,21 @@ export interface components {
             contratante?: string;
             contratanteTelefone?: string;
             prestador?: string;
+            prestadorTelefone?: string;
             /** Format: int64 */
             pagaCentavos?: number;
             pagamento?: string;
             /** Format: date-time */
             criadoEm?: string;
+            contestacao?: components["schemas"]["ContestacaoAdmin"];
+        };
+        ContestacaoAdmin: {
+            motivo?: string;
+            descricao?: string;
+            /** Format: date-time */
+            criadaEm?: string;
+            resposta?: string;
+            decisao?: string;
         };
     };
     responses: never;
@@ -1476,6 +1615,58 @@ export interface operations {
             };
         };
     };
+    contestar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoContestacao"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BicoDto"];
+                };
+            };
+        };
+    };
+    responderContestacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoResposta"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BicoDto"];
+                };
+            };
+        };
+    };
     confirmar: {
         parameters: {
             query?: never;
@@ -1710,6 +1901,30 @@ export interface operations {
             };
         };
     };
+    decidirContestacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDecisao"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     cancelarBico: {
         parameters: {
             query?: never;
@@ -1827,6 +2042,51 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    reverso: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Local"];
+                };
+            };
+        };
+    };
+    porCep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cep: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Endereco"];
                 };
             };
         };

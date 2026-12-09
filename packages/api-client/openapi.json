@@ -641,6 +641,88 @@
                 }
             }
         },
+        "/api/v1/bicos/{id}/contestar": {
+            "post": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "contestar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoContestacao"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BicoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bicos/{id}/contestacao/resposta": {
+            "post": {
+                "tags": [
+                    "bico-controller"
+                ],
+                "operationId": "responderContestacao",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoResposta"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BicoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/bicos/{id}/confirmar": {
             "post": {
                 "tags": [
@@ -957,6 +1039,40 @@
                 }
             }
         },
+        "/api/v1/admin/bicos/{id}/contestacao/decisao": {
+            "post": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "decidirContestacao",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoDecisao"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/admin/bicos/{id}/cancelar": {
             "post": {
                 "tags": [
@@ -1077,6 +1193,80 @@
                                 "schema": {
                                     "type": "object",
                                     "additionalProperties": {}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/enderecos/reverso": {
+            "get": {
+                "tags": [
+                    "endereco-controller"
+                ],
+                "operationId": "reverso",
+                "parameters": [
+                    {
+                        "name": "lat",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "number",
+                            "format": "double",
+                            "maximum": 90.0,
+                            "minimum": -90.0
+                        }
+                    },
+                    {
+                        "name": "lng",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "number",
+                            "format": "double",
+                            "maximum": 180.0,
+                            "minimum": -180.0
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Local"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/enderecos/cep/{cep}": {
+            "get": {
+                "tags": [
+                    "endereco-controller"
+                ],
+                "operationId": "porCep",
+                "parameters": [
+                    {
+                        "name": "cep",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Endereco"
                                 }
                             }
                         }
@@ -1872,6 +2062,7 @@
                             "AGUARDANDO_PAGAMENTO",
                             "ACEITO",
                             "CONCLUIDO",
+                            "EM_CONTESTACAO",
                             "PAGO",
                             "CANCELADO"
                         ]
@@ -1912,6 +2103,17 @@
                     "criadoEm": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "prazoCancelamento": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "prazoContestacao": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "contestacao": {
+                        "$ref": "#/components/schemas/Contestacao"
                     }
                 }
             },
@@ -1926,6 +2128,38 @@
                     },
                     "unidade": {
                         "type": "string"
+                    }
+                }
+            },
+            "Contestacao": {
+                "type": "object",
+                "properties": {
+                    "motivo": {
+                        "type": "string"
+                    },
+                    "descricao": {
+                        "type": "string"
+                    },
+                    "criadaEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "resposta": {
+                        "type": "string"
+                    },
+                    "respondidaEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "decisao": {
+                        "type": "string"
+                    },
+                    "observacaoSuporte": {
+                        "type": "string"
+                    },
+                    "decididaEm": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 }
             },
@@ -1994,6 +2228,42 @@
                         "format": "date-time"
                     }
                 }
+            },
+            "PedidoContestacao": {
+                "type": "object",
+                "properties": {
+                    "motivo": {
+                        "type": "string",
+                        "enum": [
+                            "NAO_COMPARECEU",
+                            "SERVICO_INCOMPLETO",
+                            "SERVICO_MAL_FEITO",
+                            "OUTRO"
+                        ]
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "descricao",
+                    "motivo"
+                ]
+            },
+            "PedidoResposta": {
+                "type": "object",
+                "properties": {
+                    "resposta": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "resposta"
+                ]
             },
             "PedidoConfirmacao": {
                 "type": "object",
@@ -2075,6 +2345,26 @@
                     }
                 }
             },
+            "PedidoDecisao": {
+                "type": "object",
+                "properties": {
+                    "decisao": {
+                        "type": "string",
+                        "enum": [
+                            "LIBERAR",
+                            "ESTORNAR"
+                        ]
+                    },
+                    "observacao": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "decisao"
+                ]
+            },
             "PerfilPrestadorDto": {
                 "type": "object",
                 "properties": {
@@ -2120,6 +2410,54 @@
                     "conectadoEm": {
                         "type": "string",
                         "format": "date-time"
+                    }
+                }
+            },
+            "Local": {
+                "type": "object",
+                "properties": {
+                    "bairro": {
+                        "type": "string"
+                    },
+                    "cidade": {
+                        "type": "string"
+                    },
+                    "uf": {
+                        "type": "string"
+                    },
+                    "cep": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Endereco": {
+                "type": "object",
+                "properties": {
+                    "cep": {
+                        "type": "string"
+                    },
+                    "logradouro": {
+                        "type": "string"
+                    },
+                    "bairro": {
+                        "type": "string"
+                    },
+                    "cidade": {
+                        "type": "string"
+                    },
+                    "uf": {
+                        "type": "string"
+                    },
+                    "lat": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "lng": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "precisao": {
+                        "type": "string"
                     }
                 }
             },
@@ -2325,6 +2663,9 @@
                     "prestador": {
                         "type": "string"
                     },
+                    "prestadorTelefone": {
+                        "type": "string"
+                    },
                     "pagaCentavos": {
                         "type": "integer",
                         "format": "int64"
@@ -2335,6 +2676,30 @@
                     "criadoEm": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "contestacao": {
+                        "$ref": "#/components/schemas/ContestacaoAdmin"
+                    }
+                }
+            },
+            "ContestacaoAdmin": {
+                "type": "object",
+                "properties": {
+                    "motivo": {
+                        "type": "string"
+                    },
+                    "descricao": {
+                        "type": "string"
+                    },
+                    "criadaEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "resposta": {
+                        "type": "string"
+                    },
+                    "decisao": {
+                        "type": "string"
                     }
                 }
             }

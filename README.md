@@ -12,7 +12,7 @@ Marketplace de bicos de bairro: o fornecedor publica, o prestador do raio aceita
 | `api/` | Java 21 + Spring Boot 4, PostgreSQL + PostGIS, Flyway | Fase 1 pronta |
 | `packages/api-client/` | `openapi.json` + cliente tipado (openapi-fetch) usado pelo portal e pelo app | Contrato v1 |
 | `portal/` | React + TypeScript (Vite), visual sóbrio com o passarinho | Fornecedor, prestador e admin prontos |
-| `app/` | React Native + Expo (SDK 58, expo-router) | App do prestador: bicos perto, trabalhos, perfil |
+| `app/` | React Native + Expo (SDK 58, expo-router), mesmo visual do portal (tema claro) | Prestador (bicos perto, trabalhos, perfil) e contratante (meus bicos, publicar, conta) |
 | `infra/` | Docker Compose local | Pronto |
 
 ## Rodar localmente
@@ -37,7 +37,7 @@ pnpm api:contrato      # depois de mudar a API: atualiza openapi.json e os tipos
 Identidade visual: [Bikinho — Logo e identidade, direção Passarinho](https://claude.ai/artifact/M4LQCzZikgvqkaEP1vfyw3#page-passarinho).
 O portal segue o layout do [protótipo do MVP](https://claude.ai/artifact/Sct7jD912RFYDpeP6KSmm6) com o passarinho como logo (30/11/2026): base clara e neutra com a tangerina `#FF6A2B` só de acento (botão principal, aba ativa, ícones, bico do passarinho), tinta `#1D1B2E`, azul `#2F6BFF` de acento, bicos como tickets com picote, Archivo nos títulos e Inter no texto, tema claro e escuro. Tokens em `portal/src/estilos.css`.
 
-### App do prestador
+### App (prestador e contratante)
 
 ```bash
 pnpm app               # Metro na porta 8082 (a 8081 é da API); "w" abre no navegador, QR code abre no Expo Go
@@ -46,7 +46,11 @@ pnpm app               # Metro na porta 8082 (a 8081 é da API); "w" abre no nav
 - O app fala direto com a API. No celular físico, aponte para o IP da sua máquina:
   `EXPO_PUBLIC_API_URL=http://192.168.x.x:8081 pnpm app`. O emulador Android usa `10.0.2.2` sozinho.
 - A sessão usa o refresh token rotativo guardado no SecureStore (na web de desenvolvimento, no localStorage).
-- Só o prestador usa o app; contratante e admin veem um aviso para usar o portal.
+- O cadastro pergunta o papel: "Quero fazer bicos" (prestador, abas em `src/app/(abas)`) ou "Quero contratar"
+  (contratante, abas em `src/app/(contratante)`: publicar com CEP, pagar com Pix copia e cola, confirmar com nota,
+  contestar, cancelar). Cada conta tem um papel só. Admin vê um aviso para usar o portal.
+- Push do contratante: alguém aceitou (pague o Pix), serviço concluído (confirme ou conteste), desistência do prestador
+  e contestação decidida. O que a própria pessoa faz não vira aviso.
 - Mesmos tokens visuais do portal, em `app/src/tema.ts`.
 
 #### Notificações push
@@ -95,8 +99,25 @@ docker run --rm -v "$PWD/api":/w -v bikinho-m2:/root/.m2 -v /var/run/docker.sock
   consulta ao MP. Pix pago depois de vencer, ou para um bico que já foi cancelado, é estornado sozinho.
 - Os tokens do prestador ficam cifrados no banco (AES-GCM, chave `BIKINHO_CRIPTO_CHAVE`) e são renovados antes de vencer.
 
-Em aberto: **não há retenção até a confirmação** no split padrão (estamos consultando o Mercado Pago). A tarifa do MP sai da
-parte do prestador, e o estorno depende de haver saldo na conta dele.
+No modo `split` (padrão) **não há retenção até a confirmação**: a tarifa do MP sai da parte do prestador, e o estorno depende
+de haver saldo na conta dele.
+
+### Modo retenção (Advanced Payments)
+
+Com `BIKINHO_MP_MODO=retencao` o dinheiro fica retido no Mercado Pago até o contratante confirmar:
+
+- O Pix é criado com o token **do Bikinho** (`BIKINHO_MP_ACCESS_TOKEN`) em `/v1/advanced_payments`, com um repasse
+  (`disbursement`) para a conta conectada do prestador, a comissão em `application_fee` e liberação programada para
+  `BIKINHO_MP_DIAS_RETENCAO` dias (padrão 60).
+- Confirmar (ou a confirmação automática, ou o suporte decidir "liberar") chama `/disburses` e libera na hora.
+  Cancelar, desistir depois de pago ou estornar uma contestação chama `/refunds`, sem depender do saldo do prestador.
+- Se o Bikinho não liberar, o MP libera sozinho no fim do prazo; por isso bicos com data além de `dias - 4` não podem
+  ser pagos ainda (`data_alem_da_retencao`).
+- Cada pagamento guarda a modalidade (`pagamento.modalidade`): trocar de modo não afeta liberar/estornar os antigos.
+- **Precisa ser habilitado pelo Mercado Pago na conta do Bikinho** (marketplace com Advanced Payments). O formato das
+  chamadas segue a documentação e está coberto por testes contra um MP de mentira (`MercadoPagoGatewayTest`), mas
+  **ainda não foi exercitado contra o MP de verdade**: teste no sandbox antes de ligar em produção, inclusive se o Pix é
+  aceito em pagamentos avançados e qual tópico de webhook chega (a API entende o aviso do Pix interno e o do pagamento avançado).
 
 Para testar no sandbox:
 
@@ -120,6 +141,18 @@ BIKINHO_CRIPTO_CHAVE=...            # texto aleatório longo; não mude depois d
 ```
 
 O contratante precisa de e-mail cadastrado (em Conta) para gerar o Pix.
+
+## Endereço por CEP
+
+`GET /enderecos/cep/{cep}` busca rua, bairro e cidade no ViaCEP e o ponto no mapa no geocoder; cada CEP fica guardado em
+`cep_geo` (um CEP sem ponto é tentado de novo depois de 30 dias). `GET /enderecos/reverso?lat=&lng=` transforma o GPS em
+bairro e cidade. O portal (Publicar, Perfil) e o app (Perfil) usam CEP ou "Usar minha localização"; não há mais lista fixa de bairros.
+
+| `BIKINHO_GEOCODER` | O quê |
+|---|---|
+| `nominatim` (padrão) | OpenStreetMap público: grátis, 1 requisição/s (a API enfileira). Defina `BIKINHO_GEO_USER_AGENT` com um contato do Bikinho. Com volume, use instância própria (`bikinho.geo.nominatim-url`). |
+| `google` | Google Geocoding (pago, mais preciso no número). Chave em `BIKINHO_GEO_GOOGLE_KEY`. |
+| `nenhum` | Só ViaCEP; o ponto vem do GPS. |
 
 ## Login por SMS (Twilio)
 
@@ -174,8 +207,16 @@ O limite por IP depende do IP real do cliente: em produção a API fica atrás d
 ABERTO ──aceitar (prestador no raio)──▶ AGUARDANDO_PAGAMENTO ──pagamento retido──▶ ACEITO
   ▲  │                                      │  desistir / recusar_prestador ──▶ ABERTO
   │  └──cancelar──▶ CANCELADO ◀──cancelar───┘
-ACEITO ──concluir (prestador)──▶ CONCLUIDO ──confirmar + nota (fornecedor) ou 48 h──▶ PAGO (split liberado)
+ACEITO ──concluir (prestador)──▶ CONCLUIDO ──confirmar + nota (fornecedor) ou 48 h──▶ PAGO (repasse liberado)
+ACEITO ──desistir (prestador; estorno)──▶ ABERTO
+ACEITO ──cancelar (fornecedor, até 24 h antes da data; estorno)──▶ CANCELADO
+ACEITO (data passou) / CONCLUIDO (dentro das 48 h) ──contestar (fornecedor)──▶ EM_CONTESTACAO
+EM_CONTESTACAO ──prestador responde (uma vez); suporte decide──▶ PAGO (liberar) ou CANCELADO (estornar)
 ```
+
+Contestação: motivo (`NAO_COMPARECEU`, `SERVICO_INCOMPLETO`, `SERVICO_MAL_FEITO`, `OUTRO`) + descrição. Contestado, o
+bico não é confirmado sozinho; o suporte vê os dois lados no Admin → Bicos (contestações primeiro). O bico traz
+`prazoCancelamento` (ACEITO) e `prazoContestacao` (CONCLUIDO) para o front mostrar até quando dá.
 
 - Cada resposta de bico traz `acoes`: o front só mostra os botões, a regra fica na API.
 - Taxas (12 % prestador + 5 % contratante) são **gravadas no bico** na criação; mudar a taxa no admin só vale para bicos novos.
@@ -187,7 +228,7 @@ ACEITO ──concluir (prestador)──▶ CONCLUIDO ──confirmar + nota (for
 | Item | Hoje | Depois |
 |---|---|---|
 | Envio do código de login | `log` em dev (com `BIKINHO_OTP_MOSTRAR_CODIGO=true` o código aparece na tela); `twilio` envia SMS (ver "Login por SMS") | WhatsApp como alternativa mais barata |
-| Gateway de pagamento | `fake` aprova na hora; `mercadopago` pronto para o sandbox (ver "Pagamentos") | retenção até a confirmação (consultar o Mercado Pago) |
-| Geocodificação | portal usa o centro de 18 bairros de SP ou o GPS do navegador | ViaCEP + geocoder no cadastro |
+| Gateway de pagamento | `fake` aprova na hora; `mercadopago` no modo `split` (sandbox) ou `retencao` (Advanced Payments, falta testar no MP) | ligar a retenção depois de o MP habilitar e do teste no sandbox |
+| Geocodificação | ViaCEP + Nominatim público, com cache por CEP | instância própria ou Google quando o volume crescer |
 | Notificações | log após commit | push, WhatsApp, e-mail |
-| Cancelamento após pagamento | bloqueado (409) | regras de contestação |
+| Contestação | suporte decide entre liberar tudo e estornar tudo | estorno parcial, fotos anexadas, prazo para o prestador responder |

@@ -104,7 +104,7 @@ class AdminController {
         String split = """
                 SELECT
                   coalesce(sum(CASE WHEN status = 'PAGO' THEN plataforma END), 0) AS realizada,
-                  coalesce(sum(CASE WHEN status IN ('ACEITO','CONCLUIDO') THEN plataforma END), 0) AS a_receber,
+                  coalesce(sum(CASE WHEN status IN ('ACEITO','CONCLUIDO','EM_CONTESTACAO') THEN plataforma END), 0) AS a_receber,
                   coalesce(sum(CASE WHEN status = 'PAGO' THEN paga END), 0) AS volume,
                   count(*) AS publicados
                 FROM (
@@ -196,24 +196,42 @@ class AdminController {
 
     /** Último pagamento do bico: RETIDO quer dizer que cancelar agora devolve o dinheiro ao contratante. */
     record BicoAdminDto(UUID id, String titulo, String status, String contratante, String contratanteTelefone,
-                        String prestador, long pagaCentavos, String pagamento, Instant criadoEm) {}
+                        String prestador, String prestadorTelefone, long pagaCentavos, String pagamento, Instant criadoEm,
+                        ContestacaoAdmin contestacao) {}
 
-    /** "andamento" = ainda dá para cancelar (antes de PAGO); "todos" = os 200 mais recentes. */
+    /** Contestação aberta ou decidida: o que o contratante alegou e o que o prestador respondeu. */
+    record ContestacaoAdmin(String motivo, String descricao, Instant criadaEm, String resposta, String decisao) {}
+
+    record PedidoDecisao(@NotNull BicoService.Decisao decisao, @Size(max = 500) String observacao) {}
+
+    /** "andamento" = ainda dá para cancelar (antes de PAGO), contestações primeiro; "todos" = os 200 mais recentes. */
     @GetMapping("/bicos")
     List<BicoAdminDto> bicos(@RequestParam(defaultValue = "andamento") String filtro) {
         boolean todos = "todos".equals(filtro);
         return jdbc.sql("""
                 SELECT b.id, b.titulo, b.status, f.nome AS contratante, f.telefone AS contratante_tel, p.nome AS prestador,
+                       p.telefone AS prestador_tel,
                        b.valor_centavos + round(b.valor_centavos * b.taxa_contratante_pct / 100) AS paga,
                        (SELECT pg.status FROM pagamento pg WHERE pg.bico_id = b.id ORDER BY pg.criado_em DESC LIMIT 1) AS pagamento,
-                       b.criado_em
+                       b.criado_em, c.motivo, c.descricao, c.criada_em, c.resposta, c.decisao
                 FROM bico b JOIN usuario f ON f.id = b.fornecedor_id LEFT JOIN usuario p ON p.id = b.prestador_id
-                WHERE :todos OR b.status IN ('ABERTO', 'AGUARDANDO_PAGAMENTO', 'ACEITO', 'CONCLUIDO')
-                ORDER BY b.criado_em DESC LIMIT 200
+                LEFT JOIN contestacao c ON c.bico_id = b.id
+                WHERE :todos OR b.status IN ('ABERTO', 'AGUARDANDO_PAGAMENTO', 'ACEITO', 'CONCLUIDO', 'EM_CONTESTACAO')
+                ORDER BY b.status = 'EM_CONTESTACAO' DESC, b.criado_em DESC LIMIT 200
                 """).param("todos", todos)
                 .query((rs, i) -> new BicoAdminDto(rs.getObject("id", UUID.class), rs.getString("titulo"), rs.getString("status"),
-                        rs.getString("contratante"), rs.getString("contratante_tel"), rs.getString("prestador"), rs.getLong("paga"),
-                        rs.getString("pagamento"), rs.getTimestamp("criado_em").toInstant())).list();
+                        rs.getString("contratante"), rs.getString("contratante_tel"), rs.getString("prestador"),
+                        rs.getString("prestador_tel"), rs.getLong("paga"), rs.getString("pagamento"),
+                        rs.getTimestamp("criado_em").toInstant(),
+                        rs.getString("motivo") == null ? null : new ContestacaoAdmin(rs.getString("motivo"), rs.getString("descricao"),
+                                rs.getTimestamp("criada_em").toInstant(), rs.getString("resposta"), rs.getString("decisao"))))
+                .list();
+    }
+
+    /** Suporte decide uma contestação: LIBERAR paga o prestador; ESTORNAR devolve tudo ao contratante. */
+    @PostMapping("/bicos/{id}/contestacao/decisao")
+    void decidirContestacao(@PathVariable UUID id, Authentication auth, @Valid @RequestBody PedidoDecisao p) {
+        bicos.decidirContestacao(UsuarioAtual.id(auth), id, p.decisao(), p.observacao());
     }
 
     /** Suporte: cancela o bico; se o pagamento já foi retido, o contratante é estornado no provedor. */

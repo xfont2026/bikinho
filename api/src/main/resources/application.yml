@@ -91,9 +91,23 @@ bikinho:
       token-teste: ${BIKINHO_MP_TOKEN_TESTE:false}
       # Só em teste com a própria conta da aplicação como prestador (o MP recusa comissão para o dono). Nunca em produção.
       sem-comissao: ${BIKINHO_MP_SEM_COMISSAO:false}
+      # "split" (padrão): o Pix cai direto na conta do prestador. "retencao": Advanced Payments, o dinheiro fica retido no
+      # Mercado Pago e o Bikinho libera na confirmação (precisa ser habilitado pelo MP na conta do Bikinho).
+      modo: ${BIKINHO_MP_MODO:split}
+      # Access token da aplicação do Bikinho (credenciais de produção ou de teste); obrigatório no modo retenção.
+      access-token: ${BIKINHO_MP_ACCESS_TOKEN:}
+      # Retenção: se o Bikinho não liberar antes, o Mercado Pago libera sozinho depois desses dias.
+      dias-retencao: ${BIKINHO_MP_DIAS_RETENCAO:60}
       # Precisam ser HTTPS públicos e iguais aos cadastrados na aplicação do MP (em dev: um túnel, ex. cloudflared).
       redirect-uri: ${BIKINHO_MP_REDIRECT_URI:https://SEU-TUNEL/api/v1/pagamentos/conexao/retorno}
       notification-url: ${BIKINHO_MP_NOTIFICATION_URL:https://SEU-TUNEL/api/v1/webhooks/pagamentos/mercadopago}
+  # CEP → endereço pelo ViaCEP; endereço → coordenada pelo geocoder: "nominatim" (OpenStreetMap, grátis, 1 req/s),
+  # "google" (pago, precisa de BIKINHO_GEO_GOOGLE_KEY) ou "nenhum" (só ViaCEP; coordenada pelo GPS).
+  geo:
+    geocoder: ${BIKINHO_GEOCODER:nominatim}
+    google-key: ${BIKINHO_GEO_GOOGLE_KEY:}
+    # O Nominatim público exige um User-Agent que identifique a aplicação (de preferência com um contato do Bikinho).
+    user-agent: ${BIKINHO_GEO_USER_AGENT:Bikinho/1.0}
   # Chave que cifra segredos no banco (tokens do Mercado Pago). Em produção: valor aleatório longo, nunca muda.
   cripto:
     chave: ${BIKINHO_CRIPTO_CHAVE:dev-chave-troque-em-producao}

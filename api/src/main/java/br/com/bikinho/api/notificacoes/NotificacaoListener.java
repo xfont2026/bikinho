@@ -20,8 +20,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Transforma mudanças de status do bico em push para o prestador. Roda só depois do commit, em outra thread:
- * se o envio falhar, o bico segue normalmente. Contratantes usam o portal e ainda não recebem push.
+ * Transforma mudanças de status do bico em push para o prestador e para o contratante (quem usa o app). Roda só depois
+ * do commit, em outra thread: se o envio falhar, o bico segue normalmente.
  */
 @Component
 class NotificacaoListener {
@@ -57,6 +57,44 @@ class NotificacaoListener {
     }
 
     private void notificar(BicoStatusAlterado e, Bico b) {
+        notificarPrestador(e, b);
+        notificarContratante(e, b);
+    }
+
+    /** O contratante só ouve o que pede uma ação dele ou muda o dinheiro dele; o que ele mesmo fez não vira aviso. */
+    private void notificarContratante(BicoStatusAlterado e, Bico b) {
+        if (b.doFornecedor(e.autorId())) return;
+        String titulo = "“" + b.getTitulo() + "”";
+        String prestador = nome(e.para() == StatusBico.ABERTO ? e.autorId() : b.getPrestadorId(), "O prestador");
+        Push p = null;
+        if (e.para() == StatusBico.AGUARDANDO_PAGAMENTO) {
+            p = new Push(prestador + " quer fazer seu bico",
+                    "Pague o Pix de " + reais(b.split().contratantePagaCentavos()) + " para confirmar " + titulo + ".", dados("meus-bicos", b));
+        } else if (e.para() == StatusBico.CONCLUIDO) {
+            p = new Push("Serviço concluído?", prestador + " marcou " + titulo + " como concluído. Confirme e avalie, ou conteste em até 48 h.",
+                    dados("meus-bicos", b));
+        } else if (e.de() == StatusBico.ACEITO && e.para() == StatusBico.ABERTO) {
+            p = new Push("O prestador desistiu", "Seu Pix de " + titulo + " está sendo devolvido, e o bico voltou a ficar aberto para outra pessoa.",
+                    dados("meus-bicos", b));
+        } else if (e.de() == StatusBico.AGUARDANDO_PAGAMENTO && e.para() == StatusBico.ABERTO) {
+            p = new Push("O prestador desistiu", titulo + " voltou a ficar aberto. Ninguém foi cobrado.", dados("meus-bicos", b));
+        } else if (e.de() == StatusBico.EM_CONTESTACAO) {
+            p = new Push("Contestação decidida", e.para() == StatusBico.CANCELADO
+                    ? "O suporte devolveu o pagamento de " + titulo + " para você."
+                    : "O suporte liberou o pagamento de " + titulo + " ao prestador.", dados("meus-bicos", b));
+        } else if (e.de() == StatusBico.ACEITO && e.para() == StatusBico.CANCELADO) {
+            p = new Push("Bico cancelado", "O suporte cancelou " + titulo + " e o seu Pix está sendo devolvido.", dados("meus-bicos", b));
+        }
+        if (p != null) enviar(Set.of(b.getFornecedorId()), p);
+    }
+
+    private String nome(UUID usuario, String padrao) {
+        if (usuario == null) return padrao;
+        return jdbc.sql("SELECT split_part(nome, ' ', 1) FROM usuario WHERE id = ?").param(usuario).query(String.class)
+                .optional().filter(n -> !n.isBlank()).orElse(padrao);
+    }
+
+    private void notificarPrestador(BicoStatusAlterado e, Bico b) {
         String titulo = "“" + b.getTitulo() + "”";
         String recebe = reais(b.split().prestadorRecebeCentavos());
 
@@ -68,6 +106,16 @@ class NotificacaoListener {
         } else if (e.para() == StatusBico.PAGO) {
             enviar(Set.of(b.getPrestadorId()), new Push("Dinheiro liberado",
                     "Você recebeu " + recebe + " por " + titulo + ".", dados("trabalhos", b)));
+        } else if (e.para() == StatusBico.EM_CONTESTACAO) {
+            enviar(Set.of(b.getPrestadorId()), new Push("O contratante contestou o bico",
+                    titulo + " foi contestado. Conte o seu lado no app; o suporte decide e o pagamento fica parado até lá.",
+                    dados("trabalhos", b)));
+        } else if (e.de() == StatusBico.EM_CONTESTACAO && e.para() == StatusBico.CANCELADO) {
+            enviar(Set.of(b.getPrestadorId()), new Push("Contestação decidida",
+                    "O suporte devolveu o pagamento de " + titulo + " ao contratante.", dados("trabalhos", b)));
+        } else if (e.de() == StatusBico.ACEITO && e.para() == StatusBico.CANCELADO && !b.doPrestador(e.autorId())) {
+            enviar(Set.of(b.getPrestadorId()), new Push("Bico cancelado",
+                    titulo + " foi cancelado e o pagamento voltou para o contratante. Não precisa ir.", dados("perto", b)));
         } else if (e.de() == StatusBico.AGUARDANDO_PAGAMENTO && e.para() == StatusBico.CANCELADO) {
             enviar(Set.of(b.getPrestadorId()), new Push("Bico cancelado",
                     "O contratante cancelou " + titulo + " antes do pagamento.", dados("perto", b)));

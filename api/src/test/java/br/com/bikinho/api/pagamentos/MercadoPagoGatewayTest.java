@@ -38,6 +38,7 @@ class MercadoPagoGatewayTest {
     PagamentoRepository repo = mock(PagamentoRepository.class);
     MercadoPagoGateway gw;
     UUID prestador = UUID.randomUUID();
+    volatile String refDoPixInterno = "";
 
     @BeforeEach
     void subir() throws Exception {
@@ -50,6 +51,12 @@ class MercadoPagoGatewayTest {
                         {"id": 123456789, "status": "pending",
                          "point_of_interaction": {"transaction_data": {"qr_code": "00020126PIX", "qr_code_base64": "iVBORw0KG", "ticket_url": "https://mp/ticket"}}}""";
                 case "GET /v1/payments/123456789" -> "{\"id\": 123456789, \"status\": \"approved\"}";
+                case "POST /v1/advanced_payments" -> """
+                        {"id": 555, "status": "pending",
+                         "payments": [{"id": 777, "status": "pending",
+                           "point_of_interaction": {"transaction_data": {"qr_code": "00020126RET", "qr_code_base64": "QRret"}}}]}""";
+                case "GET /v1/advanced_payments/555" -> "{\"id\": 555, \"status\": \"approved\"}";
+                case "GET /v1/payments/777" -> "{\"id\": 777, \"status\": \"approved\", \"external_reference\": \"" + refDoPixInterno + "\"}";
                 case "POST /oauth/token" -> "{\"access_token\": \"APP_USR-novo\", \"refresh_token\": \"TG-novo\", \"user_id\": 987, \"expires_in\": 15552000}";
                 default -> "{}";
             };
@@ -165,6 +172,81 @@ class MercadoPagoGatewayTest {
         assertThat(MercadoPagoGateway.status("pending")).isEqualTo(Pagamento.Status.PENDENTE);
         assertThat(MercadoPagoGateway.status("cancelled")).isEqualTo(Pagamento.Status.FALHOU);
         assertThat(MercadoPagoGateway.status("refunded")).isEqualTo(Pagamento.Status.ESTORNADO);
+    }
+
+    // ----- modo retenção (Advanced Payments) -----
+
+    Pagamento retido(String status) {
+        var p = new Pagamento(UUID.randomUUID(), prestador, "mercadopago", 15750, 2550, 13200);
+        p.registrar(new PagamentoGateway.Cobranca("555", Pagamento.Status.PENDENTE, null, null, null, null, "retencao"));
+        p.mudar(Pagamento.Status.valueOf(status));
+        return p;
+    }
+
+    void modoRetencao() {
+        gw.modo = "retencao";
+        gw.tokenDaPlataforma = "APP_USR-bikinho";
+        gw.diasRetencao = 45;
+    }
+
+    @Test
+    void retencaoCobraComTokenDoBikinhoERepasseProgramadoParaOPrestador() {
+        modoRetencao();
+        var p = new Pagamento(UUID.randomUUID(), prestador, "mercadopago", 15750, 2550, 13200);
+        var c = gw.cobrar(p, new PagamentoGateway.DadosCobranca("Bikinho: Trocar torneira", "carla@exemplo.com"));
+
+        assertThat(c.idExterno()).isEqualTo("555");
+        assertThat(c.modalidade()).isEqualTo("retencao");
+        assertThat(c.pixCopiaECola()).isEqualTo("00020126RET");
+        assertThat(gw.retencaoMaxima()).hasDays(45);
+        var ch = chamadas.getFirst();
+        assertThat(ch.caminho()).isEqualTo("/v1/advanced_payments");
+        assertThat(ch.cabecalhos().get("Authorization")).containsExactly("Bearer APP_USR-bikinho");
+        assertThat(ch.corpo()).contains("\"payment_method_id\":\"pix\"", "\"collector_id\":987", "\"application_fee\":25.50",
+                "\"money_release_days\":45", "\"amount\":157.50", "\"external_reference\":\"" + p.getId() + "\"");
+    }
+
+    @Test
+    void retencaoLiberaPeloDisburseEEstornaSemDependerDoPrestador() {
+        modoRetencao();
+        gw.liberar(retido("RETIDO"));
+        assertThat(chamadas.getLast().metodo()).isEqualTo("POST");
+        assertThat(chamadas.getLast().caminho()).isEqualTo("/v1/advanced_payments/555/disburses");
+        assertThat(chamadas.getLast().corpo()).contains("money_release_date");
+
+        gw.cancelar(retido("RETIDO"));
+        assertThat(chamadas.getLast().caminho()).isEqualTo("/v1/advanced_payments/555/refunds");
+        assertThat(chamadas.getLast().cabecalhos().get("Authorization")).containsExactly("Bearer APP_USR-bikinho");
+
+        gw.cancelar(retido("PENDENTE"));
+        assertThat(chamadas.getLast().metodo()).isEqualTo("PUT");
+        assertThat(chamadas.getLast().caminho()).isEqualTo("/v1/advanced_payments/555");
+    }
+
+    @Test
+    void pagamentoAntigoDoSplitContinuaNoSplitDepoisDeTrocarDeModo() {
+        var antigo = new Pagamento(UUID.randomUUID(), prestador, "mercadopago", 15750, 2550, 13200);
+        antigo.registrar(gw.cobrar(antigo, new PagamentoGateway.DadosCobranca("x", "a@b.com")));
+        antigo.mudar(Pagamento.Status.RETIDO);
+        modoRetencao();
+        gw.liberar(antigo);
+        gw.cancelar(antigo);
+        assertThat(chamadas.getLast().caminho()).isEqualTo("/v1/payments/123456789/refunds");
+        assertThat(chamadas.getLast().cabecalhos().get("Authorization")).containsExactly("Bearer APP_USR-prestador");
+    }
+
+    @Test
+    void retencaoEntendeOWebhookDoPixInterno() throws Exception {
+        modoRetencao();
+        var p = retido("PENDENTE");
+        refDoPixInterno = p.getId().toString();
+        when(repo.findByProvedorAndIdExterno("mercadopago", "777")).thenReturn(Optional.empty());
+        when(repo.findById(p.getId())).thenReturn(Optional.of(p));
+        String ts = "1704908010";
+        var ev = gw.interpretar(Map.of("x-signature", "ts=" + ts + ",v1=" + hmac("id:777;request-id:r;ts:" + ts + ";"), "x-request-id", "r"),
+                Map.of("data.id", "777", "type", "payment"), "");
+        assertThat(ev).contains(new PagamentoGateway.EventoWebhook("555", Pagamento.Status.RETIDO));
+        assertThat(chamadas.getLast().caminho()).isEqualTo("/v1/advanced_payments/555");
     }
 
     static String hmac(String manifesto) throws Exception {

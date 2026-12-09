@@ -53,6 +53,10 @@ class BicoController {
 
     record PedidoConfirmacao(@Min(1) @Max(5) int nota, @Size(max = 300) String comentario) {}
 
+    record PedidoContestacao(@NotNull BicoService.Motivo motivo, @NotBlank @Size(max = 500) String descricao) {}
+
+    record PedidoResposta(@NotBlank @Size(max = 500) String resposta) {}
+
     record Proximos(List<BicoDto> itens, int foraDoRaio) {}
 
     record PrestadoresNoRaio(int total, List<MatchService.PrestadorNoRaio> prestadores) {}
@@ -113,6 +117,7 @@ class BicoController {
         return dto(bicos.aceitar(UsuarioAtual.id(auth), id), auth);
     }
 
+    /** Antes do pagamento, ou depois dele (o contratante é estornado). O bico volta a ficar aberto. */
     @PostMapping("/{id}/desistir")
     @PreAuthorize("hasRole('PRESTADOR')")
     BicoDto desistir(Authentication auth, @PathVariable UUID id) {
@@ -141,6 +146,19 @@ class BicoController {
     @PreAuthorize("hasRole('FORNECEDOR')")
     BicoDto cancelar(Authentication auth, @PathVariable UUID id) {
         return dto(bicos.cancelar(UsuarioAtual.id(auth), id), auth);
+    }
+
+    /** Fornecedor contesta um bico concluído (dentro do prazo) ou um bico pago cuja data passou sem conclusão. */
+    @PostMapping("/{id}/contestar")
+    @PreAuthorize("hasRole('FORNECEDOR')")
+    BicoDto contestar(Authentication auth, @PathVariable UUID id, @Valid @RequestBody PedidoContestacao p) {
+        return dto(bicos.contestar(UsuarioAtual.id(auth), id, p.motivo(), p.descricao()), auth);
+    }
+
+    @PostMapping("/{id}/contestacao/resposta")
+    @PreAuthorize("hasRole('PRESTADOR')")
+    BicoDto responderContestacao(Authentication auth, @PathVariable UUID id, @Valid @RequestBody PedidoResposta p) {
+        return dto(bicos.responderContestacao(UsuarioAtual.id(auth), id, p.resposta()), auth);
     }
 
     private BicoDto dto(Bico b, Authentication auth) {

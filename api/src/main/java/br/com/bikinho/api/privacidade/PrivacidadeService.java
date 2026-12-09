@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PrivacidadeService {
 
     private static final Logger log = LoggerFactory.getLogger(PrivacidadeService.class);
-    static final List<String> EM_ANDAMENTO = List.of("AGUARDANDO_PAGAMENTO", "ACEITO", "CONCLUIDO");
+    static final List<String> EM_ANDAMENTO = List.of("AGUARDANDO_PAGAMENTO", "ACEITO", "CONCLUIDO", "EM_CONTESTACAO");
 
     private final UsuarioRepository usuarios;
     private final BicoService bicos;
