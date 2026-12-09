@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { api, dados } from "./api";
-import { bairroMaisProximo } from "./bairros";
 
 export function usePerfilPrestador() {
   return useQuery({ queryKey: ["prestador"], queryFn: () => dados(api.GET("/api/v1/prestadores/me")) });
@@ -27,10 +26,20 @@ export function useSalvarArea() {
   });
 }
 
-/** Posição atual do aparelho e o bairro de referência mais próximo, ou nulo se a permissão for negada. */
-export async function posicaoAtual(): Promise<{ lat: number; lng: number; bairro: string } | null> {
+/** CEP → rua, bairro, cidade e ponto no mapa (API: ViaCEP + geocoder). */
+export function buscarCep(cep: string) {
+  return dados(api.GET("/api/v1/enderecos/cep/{cep}", { params: { path: { cep } } }));
+}
+
+/**
+ * Posição atual do aparelho, com bairro e cidade perguntados à API (vazios se ela não souber), ou nulo se a permissão
+ * for negada.
+ */
+export async function posicaoAtual(): Promise<{ lat: number; lng: number; bairro?: string; cidade?: string } | null> {
   const { granted } = await Location.requestForegroundPermissionsAsync();
   if (!granted) return null;
   const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-  return { lat: p.coords.latitude, lng: p.coords.longitude, bairro: bairroMaisProximo(p.coords.latitude, p.coords.longitude) };
+  const lat = p.coords.latitude, lng = p.coords.longitude;
+  const local = await dados(api.GET("/api/v1/enderecos/reverso", { params: { query: { lat, lng } } })).catch(() => null);
+  return { lat, lng, bairro: local?.bairro ?? undefined, cidade: local?.cidade ?? undefined };
 }

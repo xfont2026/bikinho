@@ -9,7 +9,8 @@ import { api } from "./api";
 import { cor } from "./tema";
 
 /**
- * Push do prestador: bico novo no raio, pagamento garantido, dinheiro liberado, cancelamentos.
+ * Push do prestador (bico novo no raio, pagamento garantido, dinheiro liberado, cancelamentos) e do contratante
+ * (alguém aceitou, serviço concluído, desistência, contestação decidida).
  * Quem envia é a API (serviço de push do Expo); aqui o app pede permissão, registra o token e abre a tela certa no toque.
  *
  * Só funciona em aparelho de verdade, com build de desenvolvimento ou de loja (o Expo Go no Android não recebe push)
@@ -106,7 +107,7 @@ function useAvisosNoAparelho() {
     if (!ultimo || ultimo.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     const tela = ultimo.notification.request.content.data?.tela;
     qc.invalidateQueries({ queryKey: ["bicos"] });
-    router.navigate(tela === "trabalhos" ? "/trabalhos" : "/");
+    router.navigate(tela === "trabalhos" ? "/trabalhos" : tela === "meus-bicos" ? "/bicos" : "/");
     Notifications.clearLastNotificationResponseAsync();
   }, [ultimo, router, qc]);
 }

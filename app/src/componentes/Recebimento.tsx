@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { api, dados } from "@/api";
 import { cor } from "@/tema";
 import { useToast } from "./Toast";
-import { Aviso, Botao, Cartao, Ponto, T } from "./ui";
+import { Aviso, Botao, Cartao, Pilula, T } from "./ui";
 
 const RETORNO: Record<string, string> = {
   ok: "Conta do Mercado Pago conectada. Agora você pode aceitar bicos.",
@@ -49,7 +49,7 @@ export function Recebimento() {
     <Cartao style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <T v="h2">Receber pagamentos</T>
-        <Ponto cor={ok ? cor.verde : cor.ambar} texto={ok ? "Conectado" : "Pendente"} />
+        <Pilula cor={ok ? cor.verde : cor.ambar} fundo={ok ? cor.verdeFundo : cor.ambarFundo} texto={ok ? "Conectado" : "Pendente"} />
       </View>
       <T v="sub" style={{ fontSize: 14 }}>
         {ok ? "Sua conta do Mercado Pago está conectada. O valor de cada bico cai direto nela."

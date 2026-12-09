@@ -48,14 +48,14 @@ export default function Entrar() {
       <Tela>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Passarinho tamanho={30} />
-          <T style={{ fontFamily: fonte.marca, fontSize: 24, letterSpacing: -1 }}>bikinho</T>
+          <T style={{ fontFamily: fonte.marca, fontSize: 24, letterSpacing: -0.5 }}>bikinho</T>
         </View>
 
         <View style={{ marginTop: 36, marginBottom: 20, gap: 14 }}>
-          <T style={{ fontFamily: fonte.titulo, fontSize: 44, lineHeight: 44, letterSpacing: -1.6 }}>
-            de bico em bico,{"\n"}<T style={{ fontFamily: fonte.titulo, color: cor.destaque, fontSize: 44 }}>o bolso enche.</T>
+          <T style={{ fontFamily: fonte.titulo, fontSize: 42, lineHeight: 46, letterSpacing: -1 }}>
+            de bico em bico,{"\n"}<T style={{ fontFamily: fonte.titulo, color: cor.destaqueEscuro, fontSize: 44 }}>o bolso enche.</T>
           </T>
-          <T style={{ color: cor.tinta2 }}>Serviços pequenos perto de você. Você aceita, faz, e o dinheiro cai quando o contratante confirma.</T>
+          <T style={{ color: cor.tinta2 }}>Pequenos serviços no seu bairro. Quem precisa publica, quem mora perto faz, e o pagamento é por Pix, dentro do app.</T>
         </View>
 
         {etapa === "telefone" ? (

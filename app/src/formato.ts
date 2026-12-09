@@ -7,6 +7,7 @@ export const ROTULO_STATUS: Record<StatusBico, string> = {
   AGUARDANDO_PAGAMENTO: "Aguardando pagamento",
   ACEITO: "Em andamento",
   CONCLUIDO: "Aguardando confirmação",
+  EM_CONTESTACAO: "Em contestação",
   PAGO: "Pago",
   CANCELADO: "Cancelado",
 };
@@ -36,4 +37,16 @@ export function hojeMais(dias: number) {
 export function plural(unidade: string, n: number) {
   if (n <= 1 || !/^[a-zà-ú]+$/i.test(unidade)) return unidade;
   return unidade.endsWith("m") ? unidade.slice(0, -1) + "ns" : unidade + "s";
+}
+
+export const MOTIVO_CONTESTACAO: Record<string, string> = {
+  NAO_COMPARECEU: "Prestador não apareceu",
+  SERVICO_INCOMPLETO: "Serviço pela metade",
+  SERVICO_MAL_FEITO: "Serviço mal feito",
+  OUTRO: "Outro motivo",
+};
+
+/** "qui., 12 dez., 14:30" */
+export function dataHora(iso?: string) {
+  return iso ? new Date(iso).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
 }
