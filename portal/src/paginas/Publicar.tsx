@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { api, dados } from "../api";
-import { BAIRROS, bairroMaisProximo, NOMES_BAIRROS } from "../bairros";
+import { CampoLocalizacao, useLocalizacao } from "../componentes/Localizacao";
 import { AvisoErro } from "../componentes/Erro";
 import { useToast } from "../componentes/Toast";
 import { hojeMais, reais } from "../formato";
@@ -24,10 +24,9 @@ export function Publicar() {
   const [quantidade, setQuantidade] = useState("2");
   const [dataDesejada, setData] = useState(hojeMais(3));
   const [descricao, setDescricao] = useState("");
-  const [bairro, setBairro] = useState("Vila Mariana");
-  const [ponto, setPonto] = useState<[number, number] | null>(null); // GPS do navegador, se usado
   const [endereco, setEndereco] = useState("");
-  const [cep, setCep] = useState("");
+  // CEP preenche rua (o número fica com a pessoa), bairro, cidade e o ponto no mapa
+  const loc = useLocalizacao((rua) => setEndereco((e) => (e.trim() ? e : `${rua}, `)));
   const [ajuste, setAjuste] = useState(0);
   const [erro, setErro] = useState<unknown>(null);
   const [enviando, setEnviando] = useState(false);
@@ -41,23 +40,21 @@ export function Publicar() {
     placeholderData: keepPreviousData,
   });
 
-  function usarLocalizacao() {
-    navigator.geolocation?.getCurrentPosition(
-      (p) => { setPonto([p.coords.latitude, p.coords.longitude]); setBairro(bairroMaisProximo(p.coords.latitude, p.coords.longitude)); },
-      () => toast("Não foi possível pegar sua localização. Escolha o bairro."),
-    );
-  }
-
   async function publicar(e: FormEvent) {
     e.preventDefault();
     setErro(null);
+    const { ponto, bairro, cidade, cep } = loc.local;
+    if (!ponto || !cidade) {
+      toast("Informe o CEP do serviço ou use sua localização, para os prestadores perto verem o bico.");
+      return;
+    }
     setEnviando(true);
-    const [lat, lng] = ponto ?? BAIRROS[bairro];
+    const [lat, lng] = ponto;
     try {
       const b = await dados(api.POST("/api/v1/bicos", {
         body: {
           categoriaId: cat!.id!, titulo, descricao: descricao.trim() || undefined, quantidade: q, ajustePct: ajuste,
-          data: dataDesejada, lat, lng, bairro, cidade: "São Paulo", endereco, cep: cep.replace(/\D/g, "") || undefined,
+          data: dataDesejada, lat, lng, bairro: bairro.trim(), cidade, endereco, cep: cep.length === 8 ? cep : undefined,
         },
       }));
       const m = await dados(api.GET("/api/v1/bicos/{id}/prestadores-no-raio", { params: { path: { id: b.id! } } })).catch(() => null);
@@ -109,21 +106,7 @@ export function Publicar() {
             Descrição
             <textarea maxLength={300} placeholder="O que precisa ser feito, o que já está disponível no local…" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
           </label>
-          <div className="linha2">
-            <label className="campo">
-              Bairro do serviço
-              <select value={bairro} onChange={(e) => { setBairro(e.target.value); setPonto(null); }}>
-                {NOMES_BAIRROS.map((n) => <option key={n}>{n}</option>)}
-              </select>
-              <button type="button" className="link-btn" style={{ alignSelf: "flex-start" }} onClick={usarLocalizacao}>
-                {ponto ? "Usando sua localização" : "Usar minha localização"}
-              </button>
-            </label>
-            <label className="campo">
-              <span className="rotulo">CEP <span className="dica">opcional</span></span>
-              <input inputMode="numeric" maxLength={9} placeholder="04010-000" value={cep} onChange={(e) => setCep(e.target.value)} />
-            </label>
-          </div>
+          <CampoLocalizacao loc={loc} rotuloBairro="Bairro do serviço" cepObrigatorio />
           <label className="campo">
             Endereço completo
             <input required maxLength={160} placeholder="Rua, número, complemento" value={endereco} onChange={(e) => setEndereco(e.target.value)} />
@@ -133,7 +116,7 @@ export function Publicar() {
             Ajuste no valor: {ajuste > 0 ? "+" : ""}{ajuste}%
             <input type="range" min={-30} max={30} step={5} value={ajuste} onChange={(e) => setAjuste(Number(e.target.value))} />
           </label>
-          <button className="btn bico largo" disabled={enviando || !cat || !est.data}>{enviando ? "Publicando…" : "Publicar bico"}</button>
+          <button className="btn bico largo" disabled={enviando || loc.buscando || !cat || !est.data}>{enviando ? "Publicando…" : "Publicar bico"}</button>
         </form>
 
         <aside className="estimativa" aria-live="polite">

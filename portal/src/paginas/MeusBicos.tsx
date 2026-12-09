@@ -6,7 +6,7 @@ import { AvisoErro } from "../componentes/Erro";
 import { Carregando, Vazio } from "../componentes/Estado";
 import { reais } from "../formato";
 
-const PRIORIDADE = ["CONCLUIDO", "AGUARDANDO_PAGAMENTO", "ACEITO", "ABERTO", "PAGO", "CANCELADO"];
+const PRIORIDADE = ["CONCLUIDO", "EM_CONTESTACAO", "AGUARDANDO_PAGAMENTO", "ACEITO", "ABERTO", "PAGO", "CANCELADO"];
 
 export function MeusBicos() {
   const q = useQuery({
