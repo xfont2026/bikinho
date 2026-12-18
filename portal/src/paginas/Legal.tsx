@@ -9,7 +9,7 @@ import { Marca } from "../componentes/Marca";
 const EMPRESA = {
   razaoSocial: "WLFS SERVICOS EM TECNOLOGIA DA INFORMACAO LTDA",
   cnpj: "15.486.295/0001-25",
-  emailPrivacidade: "[E-MAIL DE PRIVACIDADE]",
+  emailPrivacidade: "contato@bikinho.com.br",
   foro: "[CIDADE/UF]",
   versao: "4 de dezembro de 2026",
 };
