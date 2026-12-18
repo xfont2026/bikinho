@@ -1,6 +1,8 @@
 /** Ícones de traço (24×24) usados na página inicial. */
 const TRACOS = {
   seta: "M5 12h14M13 6l6 6-6 6",
+  diagonal: "M7 17 17 7M8 7h9v9",
+  asterisco: "M12 4v16M5.1 8l13.8 8M5.1 16l13.8-8",
   pino: "M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   check: "M5 12.5l4.5 4.5L19 7.5",
   checkCirculo: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.2l2.4 2.4 4.8-4.8",
