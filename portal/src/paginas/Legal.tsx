@@ -7,8 +7,8 @@ import { Marca } from "../componentes/Marca";
  * da empresa abaixo. Ao mudar o texto de forma relevante, suba também bikinho.termos-versao na API.
  */
 const EMPRESA = {
-  razaoSocial: "[RAZÃO SOCIAL]",
-  cnpj: "[CNPJ]",
+  razaoSocial: "WLFS SERVICOS EM TECNOLOGIA DA INFORMACAO LTDA",
+  cnpj: "15.486.295/0001-25",
   emailPrivacidade: "[E-MAIL DE PRIVACIDADE]",
   foro: "[CIDADE/UF]",
   versao: "4 de dezembro de 2026",
