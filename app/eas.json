@@ -12,10 +12,11 @@
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://kite-underwent-revocable.ngrok-free.dev" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://bikinho.com.br" }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": { "EXPO_PUBLIC_API_URL": "https://bikinho.com.br" }
     }
   }
 }
