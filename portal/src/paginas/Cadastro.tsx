@@ -37,19 +37,22 @@ export function Cadastro() {
 
   const e = formState.errors;
   return (
-    <div className="entrada">
-      <section className="lado">
-        <Marca />
-        <div className="chamada">
-          <p className="lema">Falta pouco. <em>Bora pro primeiro bico?</em></p>
-          <p className="texto">Escolha como vai usar. Dá para ter uma conta de cada tipo com números diferentes.</p>
-        </div>
-        <span />
-      </section>
-      <section className="cartao">
+    <div className="inicio">
+      <header className="inicio-topo"><div className="faixa"><Marca /></div></header>
+      <main className="heroi">
+        <div className="faixa heroi-grade">
+          <div className="heroi-texto aparece">
+            <h1>Falta pouco.<span>Bora pro primeiro <em>bico?</em></span></h1>
+            <p className="texto">Escolha como vai usar. Dá para ter uma conta de cada tipo com números diferentes.</p>
+          </div>
+          <div className="heroi-cartao aparece depois">
+            <div className="fundo-menta" aria-hidden="true" />
+            <div className="cartao-entrar">
         <form onSubmit={handleSubmit(enviar)} noValidate>
-          <h2>Criar conta</h2>
-          <p className="sub">Como você vai usar o bikinho?</p>
+          <div className="cartao-cab">
+            <p className="sobretitulo">Criar conta</p>
+            <h2>Como você vai usar o bikinho?</h2>
+          </div>
           <div className="segmentado" role="group" aria-label="Tipo de conta">
             <button type="button" aria-pressed={tipo === "PRESTADOR"} onClick={() => setTipo("PRESTADOR")}>Quero fazer bicos<small>Ver serviços perto e ganhar</small></button>
             <button type="button" aria-pressed={tipo === "FORNECEDOR"} onClick={() => setTipo("FORNECEDOR")}>Quero contratar<small>Publicar um serviço</small></button>
@@ -70,9 +73,12 @@ export function Cadastro() {
             <span>Li e aceito os <a href="/termos" target="_blank" rel="noreferrer">termos de uso</a> e a <a href="/privacidade" target="_blank" rel="noreferrer">política de privacidade</a>. Meu telefone e endereço só são mostrados à outra parte depois que o bico é pago.</span>
           </label>
           {e.consentimento && <p className="campo"><span className="erro">{e.consentimento.message}</span></p>}
-          <button className="btn bico largo" disabled={formState.isSubmitting}>Criar conta</button>
+          <button className="btn bico grande largo" disabled={formState.isSubmitting}>Criar conta</button>
         </form>
-      </section>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }
