@@ -39,15 +39,15 @@ export function Cadastro() {
   const e = formState.errors;
   return (
     <div className="inicio">
-      <header className="inicio-topo"><div className="faixa"><Marca /></div></header>
-      <main className="heroi">
+      <header className="inicio-topo"><div className="faixa"><Marca escura /></div></header>
+      <main className="heroi cadastro">
         <div className="faixa heroi-grade">
           <div className="heroi-texto aparece">
-            <h1>Falta pouco.<span>Bora pro primeiro <em>bico?</em></span></h1>
+            <h1 className="menor">Falta pouco.<span>Bora pro primeiro bico<i>?</i></span></h1>
             <p className="texto">Escolha como vai usar. Dá para ter uma conta de cada tipo com números diferentes.</p>
           </div>
           <div className="heroi-cartao aparece depois">
-            <div className="fundo-menta" aria-hidden="true" />
+            <div className="moldura-lima" aria-hidden="true" />
             <div className="cartao-entrar">
         <form onSubmit={handleSubmit(enviar)} noValidate>
           <div className="cartao-cab">

@@ -29,7 +29,7 @@ export function Moldura() {
   return (
     <>
       <header className="topo">
-        <Marca />
+        <Marca escura />
         <div className="quem">
           <div style={{ textAlign: "right" }}>
             {me!.nome}

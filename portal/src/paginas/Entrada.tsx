@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { useNavigate } from "react-router";
 import { api, dados } from "../api";
 import { AvisoErro } from "../componentes/Erro";
@@ -9,26 +9,28 @@ import { LinkSuporte } from "../componentes/Suporte";
 import { reais } from "../formato";
 import { useSessao } from "../sessao";
 
-const PASSOS: Array<[NomeIcone, string]> = [
-  ["prancheta", "Publica"],
-  ["pessoaOk", "Alguém perto aceita"],
-  ["martelo", "Executa"],
-  ["checkCirculo", "Você confirma"],
-  ["carteira", "Pagamento liberado"],
+const PASSOS: Array<[NomeIcone, string, string]> = [
+  ["prancheta", "Publica", "Conte o que precisa ou encontre um bico na sua região."],
+  ["pessoaOk", "Conecta", "Quem está por perto e sabe fazer aceita o serviço."],
+  ["martelo", "Faz", "O serviço acontece como combinado entre as partes."],
+  ["checkCirculo", "Confirma", "Você confirma que tudo foi feito antes do pagamento."],
+  ["carteira", "Recebe", "Com a confirmação, o pagamento é liberado."],
 ];
 
-const SERVICOS: Array<[NomeIcone, string, string, "mint" | "ceu" | "sol"]> = [
-  ["brilho", "Limpeza", "Casa, apartamento ou escritório", "mint"],
-  ["chave", "Reparos", "Pequenos consertos e instalações", "ceu"],
-  ["caixa", "Entregas", "Retiradas e entregas na região", "sol"],
+const FAIXA = ["Publicou", "Conectou", "Fez", "Confirmou", "Recebeu"];
+
+const SERVICOS: Array<[NomeIcone, string, string, string]> = [
+  ["brilho", "Limpeza", "Casa, apartamento ou escritório", "lima"],
+  ["chave", "Reparos", "Pequenos consertos e instalações", "sec"],
+  ["caixa", "Entregas", "Retiradas e entregas na região", "coral"],
   ["livro", "Aulas", "Reforço, música e habilidades", "ceu"],
   ["pata", "Pets", "Passeio, banho e companhia", "sol"],
   ["folha", "Jardim", "Poda, plantio e manutenção", "mint"],
 ];
 
 const SEGURANCA: Array<[NomeIcone, string, string]> = [
-  ["carteira", "Pagamento com confirmação", "O dinheiro só é liberado depois que o serviço é confirmado."],
-  ["celular", "Acesso sem senha", "Entre com seu celular e receba um código. Simples assim."],
+  ["escudo", "Pagamento com confirmação", "O dinheiro só é liberado depois que o serviço é confirmado."],
+  ["cadeado", "Acesso sem senha", "Entre com seu celular e receba um código. Simples assim."],
   ["pino", "Conexões na região", "Aproxime quem precisa de quem sabe fazer no mesmo bairro."],
 ];
 
@@ -47,6 +49,15 @@ export function papelEscolhido(): Papel | null {
   } catch { return null; }
 }
 
+/** Cabeçalho escuro das páginas públicas. */
+function Topo({ children }: { children?: ReactNode }) {
+  return (
+    <header className="inicio-topo">
+      <div className="faixa"><Marca href="/" escura />{children}</div>
+    </header>
+  );
+}
+
 /** Página inicial para quem não entrou: apresenta o Bikinho e faz o login por código no celular. */
 export function Entrada() {
   const telefoneRef = useRef<HTMLInputElement>(null);
@@ -57,121 +68,123 @@ export function Entrada() {
     document.getElementById("entrar")?.scrollIntoView({ behavior: "smooth", block: "center" });
     telefoneRef.current?.focus({ preventScroll: true });
   }
+  const paraEntrar = (papel?: Papel) => (e: MouseEvent) => { e.preventDefault(); irParaEntrar(papel); };
 
   return (
     <div className="inicio">
-      <header className="inicio-topo">
-        <div className="faixa">
-          <Marca href="#inicio" />
-          <nav aria-label="Navegação principal">
-            <a href="#como-funciona">Como funciona</a>
-            <a href="#servicos">Serviços</a>
-            <a href="#taxas">Taxas</a>
-            <a href="#seguranca">Segurança</a>
-          </nav>
-          <a href="#entrar" className="btn primario" onClick={(e) => { e.preventDefault(); irParaEntrar(); }}>
-            Entrar <Icone nome="seta" tamanho={16} />
-          </a>
-        </div>
-      </header>
+      <a href="#entrar" className="aviso-topo" onClick={paraEntrar()}>
+        <b>Faz um Bikinho</b><span className="ponto" aria-hidden="true" /><span>Pequenos serviços. Grandes possibilidades.</span>
+        <Icone nome="seta" tamanho={14} />
+      </a>
+      <Topo>
+        <nav aria-label="Navegação principal">
+          <a href="#como-funciona">Como funciona</a>
+          <a href="#servicos">Serviços</a>
+          <a href="#taxas">Taxas</a>
+          <a href="#seguranca">Segurança</a>
+        </nav>
+        <a href="#entrar" className="btn lima" onClick={paraEntrar()}>Entrar <Icone nome="diagonal" tamanho={16} /></a>
+      </Topo>
 
       <main id="inicio">
         <section className="heroi">
-          <div className="faixa heroi-grade">
-            <div className="heroi-texto aparece">
-              <p className="selo"><Icone nome="pino" tamanho={16} /> O bairro se ajuda. O Bikinho conecta.</p>
-              <h1>
-                de bico em bico,
-                <span>o bolso <em>enche.</em></span>
-              </h1>
-              <p className="texto">
-                Pequenos serviços no seu bairro. Quem precisa publica, quem mora perto faz, e o dinheiro só sai depois que o serviço é confirmado.
-              </p>
-              <div className="heroi-acoes">
-                <a href="#entrar" className="btn primario grande" onClick={(e) => { e.preventDefault(); irParaEntrar("PRESTADOR"); }}>
-                  Quero fazer um bico <Icone nome="seta" tamanho={18} />
-                </a>
-                <a href="#entrar" className="btn contorno grande" onClick={(e) => { e.preventDefault(); irParaEntrar("FORNECEDOR"); }}>
-                  Preciso de um bico
-                </a>
-              </div>
-              <ul className="garantias">
-                <li><Icone nome="check" tamanho={16} /> Gente da sua região</li>
-                <li><Icone nome="check" tamanho={16} /> Sem senha</li>
-                <li><Icone nome="check" tamanho={16} /> Pagamento confirmado</li>
-              </ul>
-            </div>
-
-            <div className="heroi-cartao aparece depois">
-              <div className="fundo-menta" aria-hidden="true" />
-              <p className="etiqueta" aria-hidden="true"><span><Icone nome="aperto" tamanho={15} /></span> Feito entre vizinhos</p>
-              <div id="entrar" className="cartao-entrar">
-                <CartaoEntrar telefoneRef={telefoneRef} destino="/" />
-              </div>
-            </div>
-          </div>
-
-          <div id="como-funciona" className="faixa">
-            <div className="passos">
-              <div className="passos-cab">
-                <div>
-                  <p className="sobretitulo">Do começo ao fim</p>
-                  <h2>Tudo combinado, tudo claro.</h2>
+          <div className="brilho-azul" aria-hidden="true" />
+          <div className="faixa">
+            <div className="heroi-grade">
+              <div className="heroi-texto aparece">
+                <p className="selo"><Icone nome="pino" tamanho={16} /> A plataforma de serviços do seu bairro</p>
+                <h1>Faz um<span>Bikinho<i>.</i></span></h1>
+                <p className="lema">De bico em bico, o bolso enche.</p>
+                <p className="texto">O jeito simples de pedir ou fazer pequenos serviços perto de você. Quem precisa publica. Quem sabe fazer aceita.</p>
+                <div className="heroi-acoes">
+                  <a href="#entrar" className="btn lima grande" onClick={paraEntrar("PRESTADOR")}>
+                    Quero fazer um bico <Icone nome="seta" tamanho={18} />
+                  </a>
+                  <a href="#entrar" className="btn vazado grande" onClick={paraEntrar("FORNECEDOR")}>Preciso de um bico</a>
                 </div>
-                <p className="sub">Cinco passos. Nenhuma complicação.</p>
               </div>
-              <ol>
-                {PASSOS.map(([icone, nome], i) => (
-                  <li key={nome}>
-                    <div><span className="quadro"><Icone nome={icone} /></span><small>0{i + 1}</small></div>
-                    <b>{nome}</b>
-                  </li>
-                ))}
-              </ol>
+
+              <div className="heroi-cartao aparece depois">
+                <div className="moldura-lima" aria-hidden="true" />
+                <p className="etiqueta" aria-hidden="true">Sem senha. Sem enrolação.</p>
+                <div id="entrar" className="cartao-entrar">
+                  <CartaoEntrar telefoneRef={telefoneRef} destino="/" />
+                </div>
+              </div>
             </div>
+            <ul className="garantias">
+              <li><Icone nome="pino" /> Gente da sua região</li>
+              <li><Icone nome="celular" /> Acesso sem senha</li>
+              <li><Icone nome="escudo" /> Pagamento após confirmação</li>
+            </ul>
+          </div>
+        </section>
+
+        <div className="faixa-passos" aria-hidden="true">
+          {FAIXA.map((f, i) => (
+            <Fragment key={f}>{i > 0 && <Icone nome="asterisco" tamanho={18} />}<b>{f}</b></Fragment>
+          ))}
+        </div>
+
+        <section id="como-funciona" className="secao-clara">
+          <div className="faixa">
+            <div className="titulo-lado">
+              <p className="sobretitulo">01 / Como funciona</p>
+              <div>
+                <h2>Do “preciso” ao “feito”. Sem complicar.</h2>
+                <p className="sub">Uma jornada clara para quem pede e para quem faz, do primeiro contato à confirmação.</p>
+              </div>
+            </div>
+            <ol className="passos">
+              {PASSOS.map(([icone, nome, texto], i) => (
+                <li key={nome}>
+                  <div><span className="num">0{i + 1}</span><Icone nome={icone} /></div>
+                  <h3>{nome}</h3>
+                  <p>{texto}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
         <section id="servicos" className="servicos">
           <div className="faixa">
-            <div className="titulo-centro">
-              <p className="sobretitulo">Tem bico de todo tipo</p>
-              <h2>Serviços que cabem na rotina.</h2>
-              <p className="sub">Daquela ajuda em casa a uma habilidade especial: tem sempre alguém por perto que pode fazer.</p>
+            <div className="titulo-linha">
+              <div>
+                <p className="sobretitulo">02 / Tem de tudo por perto</p>
+                <h2>Qual é o seu Bikinho de hoje?</h2>
+              </div>
+              <p className="sub">Daquela ajuda em casa a uma habilidade especial: escolha uma categoria para começar.</p>
             </div>
             <div className="servicos-grade">
-              {SERVICOS.map(([icone, nome, desc, cor]) => (
-                <article key={nome}>
-                  <span className={`quadro ${cor}`}><Icone nome={icone} tamanho={24} /></span>
-                  <div><h3>{nome}</h3><p>{desc}</p></div>
-                </article>
+              {SERVICOS.map(([icone, nome, desc, cor], i) => (
+                <a key={nome} href="#entrar" onClick={paraEntrar("FORNECEDOR")}>
+                  <div className="servico-topo"><span className={`quadro ${cor}`}><Icone nome={icone} tamanho={22} /></span><small>0{i + 1}</small></div>
+                  <h3>{nome}</h3>
+                  <div className="servico-pe"><p>{desc}</p><Icone nome="diagonal" tamanho={16} /></div>
+                </a>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="publicos">
-          <div className="faixa publicos-grade">
-            <article className="publico escuro">
-              <span className="quadro"><Icone nome="prancheta" tamanho={24} /></span>
-              <p className="sobretitulo">Para quem precisa</p>
-              <h2>Resolva o que precisa, bem perto de casa.</h2>
-              <ul>
-                <li><Icone nome="checkCirculo" /> Publique o serviço que você precisa.</li>
-                <li><Icone nome="checkCirculo" /> Receba contato de quem está na região.</li>
-                <li><Icone nome="checkCirculo" /> Confirme antes de liberar o pagamento.</li>
-              </ul>
-            </article>
-            <article className="publico sol">
-              <span className="quadro"><Icone nome="carteira" tamanho={24} /></span>
-              <p className="sobretitulo">Para quem faz</p>
-              <h2>Sua habilidade pode virar renda no bairro.</h2>
-              <ul>
-                <li><Icone nome="checkCirculo" /> Encontre pequenos serviços na sua região.</li>
-                <li><Icone nome="checkCirculo" /> Escolha os bicos que combinam com você.</li>
-                <li><Icone nome="checkCirculo" /> Receba após a confirmação do serviço.</li>
-              </ul>
-            </article>
+        <section className="secao-clara publicos">
+          <div className="faixa">
+            <div className="rotulo-linha"><p className="sobretitulo">03 / Para todo mundo</p><span /></div>
+            <div className="publicos-grade">
+              <article className="publico azul">
+                <div className="publico-topo"><span className="quadro"><Icone nome="prancheta" /></span><small>Para quem precisa</small></div>
+                <h2>Peça. Combine. Resolva.</h2>
+                <p>Encontre quem pode fazer o serviço que você precisa, bem perto de casa.</p>
+                <a href="#entrar" onClick={paraEntrar("FORNECEDOR")}>Publicar um serviço <Icone nome="seta" tamanho={16} /></a>
+              </article>
+              <article className="publico lima">
+                <div className="publico-topo"><span className="quadro"><Icone nome="carteira" /></span><small>Para quem faz</small></div>
+                <h2>Sua habilidade vira renda.</h2>
+                <p>Escolha os bicos que combinam com você e receba após a confirmação do serviço.</p>
+                <a href="#entrar" onClick={paraEntrar("PRESTADOR")}>Encontrar um bico <Icone nome="seta" tamanho={16} /></a>
+              </article>
+            </div>
           </div>
         </section>
 
@@ -180,16 +193,15 @@ export function Entrada() {
         <section id="seguranca" className="seguranca">
           <div className="faixa seguranca-grade">
             <div>
-              <span className="quadro grande"><Icone nome="escudo" tamanho={26} /></span>
-              <p className="sobretitulo">Confiança em cada etapa</p>
-              <h2>Segurança para os dois lados.</h2>
-              <p className="sub">Um jeito simples de combinar serviços, com clareza do começo ao pagamento.</p>
-              <p className="ajuda-contato"><Icone nome="aperto" tamanho={16} /> Dúvida ou problema? Fale com a gente: <LinkSuporte /></p>
+              <p className="sobretitulo">05 / Confiança em cada etapa</p>
+              <h2>Confiança não é detalhe. É o começo.</h2>
+              <p className="sub">Clareza para combinar serviços, do primeiro contato ao pagamento.</p>
+              <p className="ajuda-contato">Dúvida ou problema? Fale com a gente: <LinkSuporte /></p>
             </div>
-            <div className="seguranca-cards">
+            <div className="seguranca-itens">
               {SEGURANCA.map(([icone, titulo, texto]) => (
                 <article key={titulo}>
-                  <span className="quadro"><Icone nome={icone} /></span>
+                  <Icone nome={icone} tamanho={22} />
                   <h3>{titulo}</h3>
                   <p>{texto}</p>
                 </article>
@@ -201,14 +213,12 @@ export function Entrada() {
         <section className="chamada-final">
           <div className="faixa">
             <div className="chamada-caixa">
-              <div className="quadriculado" aria-hidden="true" />
-              <div className="chamada-conteudo">
-                <Marca href="#inicio" />
-                <h2>Seu próximo bico pode estar na próxima rua.</h2>
-                <p>Entre com seu celular e descubra o que o seu bairro tem a oferecer.</p>
-                <a href="#entrar" className="btn bico grande" onClick={(e) => { e.preventDefault(); irParaEntrar(); }}>
-                  Começar agora <Icone nome="seta" tamanho={18} />
-                </a>
+              <span className="asterisco-grande" aria-hidden="true"><Icone nome="asterisco" tamanho={150} /></span>
+              <p className="hashtag">#FazUmBikinho</p>
+              <h2>Seu bairro tem habilidade. Você tem o próximo passo.</h2>
+              <div className="chamada-acoes">
+                <a href="#entrar" className="btn tinta grande" onClick={paraEntrar()}>Faz um Bikinho <Icone nome="seta" tamanho={18} /></a>
+                <p><Icone nome="check" tamanho={16} /> Comece pelo seu celular.</p>
               </div>
             </div>
           </div>
@@ -217,12 +227,24 @@ export function Entrada() {
 
       <footer className="inicio-rodape">
         <div className="faixa">
-          <Marca href="#inicio" />
-          <p className="sub">Pequenos serviços. Grandes encontros no bairro.</p>
-          <div>
-            <nav aria-label="Documentos"><LinkSuporte>Suporte</LinkSuporte><a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a></nav>
-            <small>Suporte: <LinkSuporte /></small>
-            <small>© {new Date().getFullYear()} Bikinho. Feito para aproximar.</small>
+          <div className="rodape-cima">
+            <div>
+              <Marca href="#inicio" />
+              <p className="sub">Pequenos serviços. Grandes possibilidades.</p>
+            </div>
+            <nav aria-label="Rodapé">
+              <a href="#como-funciona">Como funciona</a>
+              <a href="#servicos">Serviços</a>
+              <a href="#taxas">Taxas</a>
+              <a href="#seguranca">Segurança</a>
+              <LinkSuporte>Suporte</LinkSuporte>
+              <a href="/termos">Termos de uso</a>
+              <a href="/privacidade">Privacidade</a>
+            </nav>
+          </div>
+          <div className="rodape-baixo">
+            <p>© {new Date().getFullYear()} Bikinho. Suporte: <LinkSuporte /></p>
+            <p>Feito para movimentar o bairro.</p>
           </div>
         </div>
       </footer>
@@ -294,7 +316,7 @@ export function CartaoEntrar({ telefoneRef, destino, aviso }: {
           <input className="codigo-input" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required
             value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))} autoFocus />
         </label>
-        <button className="btn bico grande largo" disabled={enviando || codigo.length !== 6}>
+        <button className="btn primario grande largo" disabled={enviando || codigo.length !== 6}>
           {enviando ? "Entrando…" : <>Entrar <Icone nome="seta" tamanho={18} /></>}
         </button>
         <div className="cartao-links">
@@ -307,13 +329,15 @@ export function CartaoEntrar({ telefoneRef, destino, aviso }: {
 
   return (
     <form onSubmit={pedirCodigo}>
-      <div className="cartao-cab">
-        <p className="sobretitulo">Vamos começar?</p>
-        <h2>Entrar ou criar conta</h2>
-        <p className="sub">Um código no seu celular e você já está dentro.</p>
+      <div className="cartao-cab com-seta">
+        <div>
+          <p className="sobretitulo">Entre no movimento</p>
+          <h2>Seu próximo bico começa aqui.</h2>
+        </div>
+        <span className="seta-lima" aria-hidden="true"><Icone nome="diagonal" tamanho={20} /></span>
       </div>
       {aviso && <div className="aviso info">{aviso}</div>}
-      <div className="dica-menta">
+      <div className="dica-sec">
         <span className="quadro branco"><Icone nome="celular" /></span>
         <div><b>Simples pelo celular</b><small>Sem senha para lembrar.</small></div>
       </div>
@@ -322,7 +346,7 @@ export function CartaoEntrar({ telefoneRef, destino, aviso }: {
       <input id="telefone" ref={telefoneRef} className="entrada-telefone" type="tel" inputMode="tel" autoComplete="tel-national" required
         placeholder="(11) 98888-1020" aria-describedby="telefone-ajuda" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
       <p id="telefone-ajuda" className="ajuda">Mandamos um código para confirmar seu número.</p>
-      <button className="btn bico grande largo" disabled={enviando}>
+      <button className="btn primario grande largo" disabled={enviando}>
         {enviando ? "Enviando…" : <>Receber código <Icone nome="seta" tamanho={18} /></>}
       </button>
       <p className="protegido"><Icone nome="cadeado" tamanho={14} /> Seus dados ficam protegidos.</p>
@@ -353,7 +377,7 @@ function QuantoCusta() {
     <section id="taxas" className="taxas">
       <div className="faixa taxas-grade">
         <div>
-          <p className="sobretitulo">Sem letra miúda</p>
+          <p className="sobretitulo">04 / Sem letra miúda</p>
           <h2>Quanto custa, com todas as contas.</h2>
           <p className="sub">
             O preço de cada bico sai de uma tabela por categoria e quem publica pode ajustar em até 30%. Em cima do valor do bico,
@@ -400,7 +424,7 @@ export function EntrarParaContinuar({ expirou }: { expirou: boolean }) {
   const destino = window.location.pathname + window.location.search;
   return (
     <div className="inicio">
-      <header className="inicio-topo"><div className="faixa"><Marca /><a href="/" className="link-btn">Conhecer o Bikinho</a></div></header>
+      <Topo><a href="/" className="link-claro">Conhecer o Bikinho</a></Topo>
       <main className="heroi continuar">
         <div className="faixa">
           <div className="cartao-entrar">
