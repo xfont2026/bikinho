@@ -1,0 +1,76 @@
+# Produção: um domínio só. O Caddy serve o portal e passa /api para a API; banco e API não ficam expostos.
+# Uso (no servidor, dentro de infra/prod): cp .env.example .env, preencha, e docker compose up -d --build
+name: bikinho-prod
+
+x-log: &log
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bikinho
+      POSTGRES_USER: bikinho
+      POSTGRES_PASSWORD: ${BIKINHO_DB_PASSWORD:?defina BIKINHO_DB_PASSWORD no .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bikinho -d bikinho"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *log
+
+  api:
+    build: ../../api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Tudo do .env chega à API (Twilio, Mercado Pago, admins...); o bloco abaixo fixa o que não pode variar em produção.
+    env_file: .env
+    environment:
+      BIKINHO_DB_URL: jdbc:postgresql://postgres:5432/bikinho
+      BIKINHO_DB_USER: bikinho
+      BIKINHO_DB_PASSWORD: ${BIKINHO_DB_PASSWORD:?defina BIKINHO_DB_PASSWORD no .env}
+      BIKINHO_JWT_SECRET: ${BIKINHO_JWT_SECRET:?defina BIKINHO_JWT_SECRET no .env}
+      BIKINHO_CRIPTO_CHAVE: ${BIKINHO_CRIPTO_CHAVE:?defina BIKINHO_CRIPTO_CHAVE no .env}
+      BIKINHO_ADMIN_TELEFONES: ${BIKINHO_ADMIN_TELEFONES:?defina BIKINHO_ADMIN_TELEFONES no .env}
+      BIKINHO_COOKIE_SECURE: "true"
+      BIKINHO_API_DOCS: "false"
+      BIKINHO_OTP_MOSTRAR_CODIGO: "false"
+      BIKINHO_OTP_SENDER: ${BIKINHO_OTP_SENDER:-twilio}
+      BIKINHO_PUSH_SENDER: ${BIKINHO_PUSH_SENDER:-expo}
+      BIKINHO_PAGAMENTO_PROVEDOR: ${BIKINHO_PAGAMENTO_PROVEDOR:-mercadopago}
+      BIKINHO_MP_MODO: ${BIKINHO_MP_MODO:-retencao}
+      BIKINHO_CORS_ORIGENS: https://${BIKINHO_DOMINIO:?defina BIKINHO_DOMINIO no .env}
+      BIKINHO_RETORNO_PORTAL: https://${BIKINHO_DOMINIO}/perfil
+      # Têm de ser idênticas às cadastradas na aplicação do Mercado Pago.
+      BIKINHO_MP_REDIRECT_URI: https://${BIKINHO_DOMINIO}/api/v1/pagamentos/conexao/retorno
+      BIKINHO_MP_NOTIFICATION_URL: https://${BIKINHO_DOMINIO}/api/v1/webhooks/pagamentos/mercadopago
+    logging: *log
+
+  caddy:
+    build:
+      context: ../..
+      dockerfile: infra/prod/portal.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      BIKINHO_DOMINIO: ${BIKINHO_DOMINIO}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data     # certificados: não apague, ou o Let's Encrypt pode limitar novas emissões
+      - caddy_config:/config
+    logging: *log
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

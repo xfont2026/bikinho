@@ -34,7 +34,25 @@ class BicoMapper {
                 b.getStatus(), b.getData(), b.getBairro(), b.getCidade(),
                 contato || b.doFornecedor(usuario) ? b.getEndereco() : null, distanciaKm,
                 pessoa(b.getFornecedorId(), contato), pessoa(b.getPrestadorId(), contato), nota,
-                servico.acoes(b, usuario, tipo), b.getCriadoEm());
+                servico.acoes(b, usuario, tipo), b.getCriadoEm(),
+                b.getStatus() == StatusBico.ACEITO ? BicoService.prazoCancelamento(b) : null,
+                b.getStatus() == StatusBico.CONCLUIDO ? servico.prazoContestacao(b) : null,
+                b.doFornecedor(usuario) || b.doPrestador(usuario) || tipo == TipoUsuario.ADMIN ? contestacao(b.getId()) : null);
+    }
+
+    private BicoDto.Contestacao contestacao(UUID bico) {
+        return jdbc.sql("""
+                SELECT motivo, descricao, criada_em, resposta, respondida_em, decisao, observacao_suporte, decidida_em
+                FROM contestacao WHERE bico_id = ?
+                """).param(bico).query((rs, i) -> new BicoDto.Contestacao(rs.getString("motivo"), rs.getString("descricao"),
+                        instante(rs, "criada_em"), rs.getString("resposta"), instante(rs, "respondida_em"),
+                        rs.getString("decisao"), rs.getString("observacao_suporte"), instante(rs, "decidida_em")))
+                .optional().orElse(null);
+    }
+
+    private static java.time.Instant instante(java.sql.ResultSet rs, String coluna) throws java.sql.SQLException {
+        var t = rs.getTimestamp(coluna);
+        return t == null ? null : t.toInstant();
     }
 
     private BicoDto.Pessoa pessoa(UUID id, boolean contato) {

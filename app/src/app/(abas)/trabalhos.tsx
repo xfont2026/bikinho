@@ -3,11 +3,11 @@ import { useRouter } from "expo-router";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BicoItem } from "@/componentes/BicoItem";
-import { Aviso, Botao, Carregando, T, Vazio } from "@/componentes/ui";
+import { Aviso, Botao, Carregando, Indicador, T, Vazio } from "@/componentes/ui";
 import { useMeusBicos, usePerfilPrestador } from "@/prestador";
 import { cor } from "@/tema";
 
-const PRIORIDADE = ["ACEITO", "AGUARDANDO_PAGAMENTO", "CONCLUIDO", "PAGO", "ABERTO", "CANCELADO"];
+const PRIORIDADE = ["EM_CONTESTACAO", "ACEITO", "AGUARDANDO_PAGAMENTO", "CONCLUIDO", "PAGO", "ABERTO", "CANCELADO"];
 
 export default function Trabalhos() {
   const ins = useSafeAreaInsets();
@@ -24,10 +24,10 @@ export default function Trabalhos() {
       refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} tintColor={cor.tinta} />}>
       <T v="titulo">Meus trabalhos</T>
 
-      <View style={{ flexDirection: "row", backgroundColor: cor.superficie, borderColor: cor.linha, borderWidth: 1, borderRadius: 10 }}>
-        <Numero rotulo="Já recebido" valor={reais(recebido)} />
-        <Numero rotulo="A receber" valor={reais(aReceber)} borda />
-        <Numero rotulo={`Nota (${rep?.avaliacoes ?? 0})`} valor={rep?.media != null ? String(rep.media).replace(".", ",") : "—"} borda />
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Indicador rotulo="A receber" valor={reais(aReceber)} destaque={aReceber > 0} />
+        <Indicador rotulo="Já recebido" valor={reais(recebido)} />
+        <Indicador rotulo={`Nota (${rep?.avaliacoes ?? 0})`} valor={rep?.media != null ? String(rep.media).replace(".", ",") : "—"} />
       </View>
 
       <Aviso erro={q.error} />
@@ -38,11 +38,3 @@ export default function Trabalhos() {
   );
 }
 
-function Numero({ rotulo, valor, borda }: { rotulo: string; valor: string; borda?: boolean }) {
-  return (
-    <View style={{ flex: 1, padding: 14, gap: 2, borderLeftWidth: borda ? 1 : 0, borderLeftColor: cor.linha }}>
-      <T v="pequeno">{rotulo}</T>
-      <T v="valor" style={{ fontSize: 18 }} numberOfLines={1} adjustsFontSizeToFit>{valor}</T>
-    </View>
-  );
-}

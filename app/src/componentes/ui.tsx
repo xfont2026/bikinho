@@ -5,7 +5,7 @@ import {
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { cor, fonte, raio } from "../tema";
+import { cor, fonte, raio, sombra } from "../tema";
 
 /* ---------- texto ---------- */
 type Variante = "titulo" | "h2" | "h3" | "corpo" | "sub" | "pequeno" | "rotulo" | "valor";
@@ -37,17 +37,19 @@ export function Cartao({ children, style }: { children: ReactNode; style?: Style
 }
 
 /* ---------- botões ---------- */
-type TipoBotao = "acao" | "tinta" | "contorno" | "perigo";
+/** acao = tangerina (principal), tinta = escuro, azul = andamento, contorno, perigo = texto vermelho. */
+type TipoBotao = "acao" | "tinta" | "azul" | "contorno" | "perigo";
 export function Botao({ titulo, tipo = "acao", carregando, pequeno, style, disabled, ...p }:
   PressableProps & { titulo: string; tipo?: TipoBotao; carregando?: boolean; pequeno?: boolean; style?: StyleProp<ViewStyle> }) {
-  const fundo = { acao: cor.destaque, tinta: cor.tinta, contorno: cor.superficie, perigo: "transparent" }[tipo];
-  const texto = tipo === "contorno" ? cor.tinta : tipo === "perigo" ? cor.perigo : "#fff";
+  const fundo = { acao: cor.destaque, tinta: cor.tinta, azul: cor.azul, contorno: "transparent", perigo: "transparent" }[tipo];
+  // tangerina sempre com texto em tinta escura (contraste), como no portal
+  const texto = tipo === "acao" || tipo === "contorno" ? cor.tinta : tipo === "perigo" ? cor.perigo : "#fff";
   const off = disabled || carregando;
   return (
     <Pressable accessibilityRole="button" disabled={off} {...p}
       style={({ pressed }) => [
         s.botao, pequeno && s.botaoPequeno, { backgroundColor: fundo },
-        tipo === "contorno" && { borderColor: cor.linhaForte, borderWidth: 1 },
+        tipo === "contorno" && { borderColor: cor.linha, borderWidth: 1.5 },
         pressed && { opacity: 0.85 }, off && { opacity: 0.45 }, style,
       ]}>
       {carregando ? <ActivityIndicator color={texto} /> : <Text style={[s.botaoTexto, pequeno && { fontSize: 14 }, { color: texto }]}>{titulo}</Text>}
@@ -58,8 +60,8 @@ export function Botao({ titulo, tipo = "acao", carregando, pequeno, style, disab
 export function Chip({ titulo, ativo, onPress, disabled }: { titulo: string; ativo?: boolean; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: ativo }} onPress={onPress} disabled={disabled}
-      style={[s.chip, ativo && { backgroundColor: cor.tinta, borderColor: cor.tinta }]}>
-      <Text style={[s.chipTexto, ativo && { color: "#fff" }]}>{titulo}</Text>
+      style={[s.chip, ativo && { backgroundColor: cor.suaveLaranja, borderColor: cor.suaveLaranja }]}>
+      <Text style={[s.chipTexto, ativo && { color: cor.destaqueEscuro, fontFamily: fonte.forte }]}>{titulo}</Text>
     </Pressable>
   );
 }
@@ -86,18 +88,38 @@ export function Aviso({ erro, children, tipo = "erro" }: { erro?: unknown; child
   if (!erro && !children) return null;
   const info = tipo === "info";
   return (
-    <View style={[s.aviso, { backgroundColor: info ? cor.azulFundo : cor.perigoFundo, borderLeftColor: info ? cor.azul : cor.perigo }]}>
+    <View style={[s.aviso, { backgroundColor: info ? cor.azulFundo : cor.perigoFundo }]}>
       <T style={{ color: info ? cor.azul : cor.perigo, fontSize: 14 }}>{children ?? mensagemDeErro(erro)}</T>
     </View>
   );
 }
 
-/** Ponto colorido + texto, o mesmo padrão de status das listas. */
-export function Ponto({ cor: c, texto }: { cor: string; texto: string }) {
+/** Pílula de status com fundo suave, como no portal. */
+export function Pilula({ cor: c, fundo, texto }: { cor: string; fundo: string; texto: string }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c }} />
-      <T style={{ fontFamily: fonte.forte, fontSize: 13, color: c }}>{texto}</T>
+    <View style={{ alignSelf: "flex-start", backgroundColor: fundo, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 }}>
+      <Text style={{ fontFamily: fonte.forte, fontSize: 12, color: c }}>{texto}</Text>
+    </View>
+  );
+}
+
+/** Picote do ticket: linha tracejada com dois "furos" da cor do fundo nas pontas. */
+export function Picote() {
+  return (
+    <View style={{ height: 20, justifyContent: "center", marginHorizontal: -1 }}>
+      <View style={{ borderTopWidth: 2, borderStyle: "dashed", borderColor: cor.linha, marginHorizontal: 10 }} />
+      <View style={[s.furo, { left: -11 }]} />
+      <View style={[s.furo, { right: -11 }]} />
+    </View>
+  );
+}
+
+/** Número de destaque (indicador). "destaque" = fundo pêssego e número em tangerina escura. */
+export function Indicador({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
+  return (
+    <View style={[s.indicador, destaque ? { backgroundColor: cor.suaveLaranja, borderColor: "transparent", elevation: 0, shadowOpacity: 0 } : null]}>
+      <T v="valor" style={[{ fontSize: 20 }, destaque ? { color: cor.destaqueEscuro } : null]} numberOfLines={1} adjustsFontSizeToFit>{valor}</T>
+      <T v="pequeno">{rotulo}</T>
     </View>
   );
 }
@@ -116,23 +138,25 @@ export function Vazio({ children, acao }: { children: ReactNode; acao?: ReactNod
 }
 
 const s = StyleSheet.create({
-  titulo: { fontFamily: fonte.titulo, fontSize: 28, lineHeight: 32, letterSpacing: -0.5, color: cor.tinta },
-  h2: { fontFamily: fonte.titulo, fontSize: 19, lineHeight: 24, color: cor.tinta },
-  h3: { fontFamily: fonte.forte, fontSize: 16, lineHeight: 21, color: cor.tinta },
+  titulo: { fontFamily: fonte.titulo, fontSize: 28, lineHeight: 32, letterSpacing: -0.3, color: cor.tinta },
+  h2: { fontFamily: fonte.titulo, fontSize: 20, lineHeight: 24, color: cor.tinta },
+  h3: { fontFamily: fonte.tituloLeve, fontSize: 17, lineHeight: 22, color: cor.tinta },
   corpo: { fontFamily: fonte.texto, fontSize: 16, lineHeight: 23, color: cor.tinta },
   sub: { fontFamily: fonte.texto, fontSize: 15, lineHeight: 21, color: cor.suave },
   pequeno: { fontFamily: fonte.texto, fontSize: 13, lineHeight: 18, color: cor.suave },
   rotulo: { fontFamily: fonte.forte, fontSize: 14, color: cor.tinta },
-  valor: { fontFamily: fonte.titulo, fontSize: 22, lineHeight: 26, color: cor.tinta },
-  cartao: { backgroundColor: cor.superficie, borderColor: cor.linha, borderWidth: 1, borderRadius: raio.cartao, padding: 18 },
+  valor: { fontFamily: fonte.titulo, fontSize: 24, lineHeight: 28, color: cor.tinta },
+  cartao: { backgroundColor: cor.superficie, borderColor: cor.linha, borderWidth: 1, borderRadius: raio.cartao, padding: 18, ...sombra },
+  indicador: { flex: 1, backgroundColor: cor.superficie, borderColor: cor.linha, borderWidth: 1, borderRadius: 14, padding: 14, gap: 2, ...sombra },
+  furo: { position: "absolute", width: 20, height: 20, borderRadius: 10, backgroundColor: cor.papel },
   botao: { minHeight: 48, borderRadius: raio.controle, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
   botaoPequeno: { minHeight: 40, paddingHorizontal: 14 },
   botaoTexto: { fontFamily: fonte.forte, fontSize: 16 },
-  chip: { minHeight: 38, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: cor.linhaForte, backgroundColor: cor.superficie, justifyContent: "center" },
-  chipTexto: { fontFamily: fonte.medio, fontSize: 14, color: cor.tinta2 },
+  chip: { minHeight: 38, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: cor.linha, backgroundColor: cor.superficie, justifyContent: "center" },
+  chipTexto: { fontFamily: fonte.medio, fontSize: 14, color: cor.suave },
   input: {
-    minHeight: 48, borderWidth: 1, borderColor: cor.linhaForte, borderRadius: raio.controle, paddingHorizontal: 12,
+    minHeight: 48, borderWidth: 1.5, borderColor: cor.linha, borderRadius: raio.controle, paddingHorizontal: 12,
     backgroundColor: cor.superficie, fontFamily: fonte.texto, fontSize: 16, color: cor.tinta,
   },
-  aviso: { borderRadius: raio.controle, padding: 12, borderLeftWidth: 3 },
+  aviso: { borderRadius: raio.controle, padding: 12 },
 });

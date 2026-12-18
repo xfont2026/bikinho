@@ -7,7 +7,7 @@ import { Carregando, Vazio } from "../componentes/Estado";
 import { reais } from "../formato";
 import { usePerfilPrestador } from "./usePrestador";
 
-const PRIORIDADE = ["ACEITO", "AGUARDANDO_PAGAMENTO", "CONCLUIDO", "PAGO", "ABERTO", "CANCELADO"];
+const PRIORIDADE = ["EM_CONTESTACAO", "ACEITO", "AGUARDANDO_PAGAMENTO", "CONCLUIDO", "PAGO", "ABERTO", "CANCELADO"];
 
 export function MeusTrabalhos() {
   const perfil = usePerfilPrestador();

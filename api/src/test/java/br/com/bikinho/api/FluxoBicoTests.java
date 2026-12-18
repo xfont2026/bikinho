@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Ciclo completo do MVP contra um PostGIS real: cadastro, match por raio, aceite, pagamento, conclusão, confirmação. */
-@SpringBootTest(properties = {"bikinho.otp.sender=teste", "bikinho.push.sender=teste", "bikinho.push.silencio-padrao=", "bikinho.limites.auth-por-minuto=0", "bikinho.limites.geral-por-minuto=0", "bikinho.admin-telefones=11900000000"})
+@SpringBootTest(properties = {"bikinho.otp.sender=teste", "bikinho.push.sender=teste", "bikinho.push.silencio-padrao=", "bikinho.limites.auth-por-minuto=0", "bikinho.limites.geral-por-minuto=0", "bikinho.admin-telefones=11900000000", "bikinho.geo.geocoder=nenhum"})
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, OtpCapturado.class, PushCapturado.class})
 class FluxoBicoTests {
@@ -35,11 +35,12 @@ class FluxoBicoTests {
     @Autowired PushCapturado push;
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
     @Autowired br.com.bikinho.api.notificacoes.AvisoBicosNovos avisos;
+    @Autowired br.com.bikinho.api.bicos.BicoService bicoService;
 
     @org.junit.jupiter.api.BeforeEach
     void limparBanco() {
         jdbc.sql("""
-                TRUNCATE dispositivo_push, avaliacao, pagamento, bico_evento, bico, prestador_habilidade, prestador_area,
+                TRUNCATE dispositivo_push, contestacao, avaliacao, pagamento, bico_evento, bico, prestador_habilidade, prestador_area,
                          refresh_token, otp_codigo, taxa, usuario CASCADE
                 """).update();
         jdbc.sql("INSERT INTO taxa (comissao_prestador_pct, taxa_contratante_pct) VALUES (12, 5)").update();
@@ -127,8 +128,12 @@ class FluxoBicoTests {
                 .andExpect(jsonPath("$.endereco").value("Rua Domingos de Morais, 100"))
                 .andExpect(jsonPath("$.fornecedor.telefone").value("5511988881020"))
                 .andExpect(jsonPath("$.acoes[0]").value("concluir"));
-        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/cancelar")))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("cancelamento_indisponivel"));
+        // pago, antes da data: ainda dá para cancelar (com estorno), mas não para contestar
+        mvc.perform(com(forn, get("/api/v1/bicos/" + id)))
+                .andExpect(jsonPath("$.acoes").value(org.hamcrest.Matchers.contains("cancelar")))
+                .andExpect(jsonPath("$.prazoCancelamento").exists());
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/contestar")).content("{\"motivo\":\"NAO_COMPARECEU\",\"descricao\":\"x\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("contestacao_indisponivel"));
 
         mvc.perform(com(joao, post("/api/v1/bicos/" + id + "/concluir"))).andExpect(jsonPath("$.status").value("CONCLUIDO"));
         mvc.perform(com(joao, post("/api/v1/bicos/" + id + "/confirmar")).content("{\"nota\":5}")).andExpect(status().isForbidden());
@@ -169,17 +174,18 @@ class FluxoBicoTests {
     }
 
     @Test
-    void depoisDePagoSoOSuporteCancelaEEstornaOContratante() throws Exception {
+    void naVesperaSoOSuporteCancelaEEstornaOContratante() throws Exception {
         String forn = cadastrar("11977770011", "FORNECEDOR", "Carla Souza");
         String rafa = cadastrar("11977770012", "PRESTADOR", "Rafa Santos");
         String admin = entrar("11900000000").accessToken;
         definirArea(rafa, VILA_MARIANA, 5);
-        String id = JsonPath.read(mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico()))
+        String id = JsonPath.read(mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico(1)))
                 .andReturn().getResponse().getContentAsString(), "$.id");
         mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/aceitar"))).andExpect(status().isOk());
         mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/pagamento"))).andExpect(status().isCreated());
 
-        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/cancelar"))).andExpect(status().isConflict());
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/cancelar"))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("cancelamento_fora_do_prazo"));
         mvc.perform(com(forn, post("/api/v1/admin/bicos/" + id + "/cancelar"))).andExpect(status().isForbidden());
         mvc.perform(com(admin, get("/api/v1/admin/bicos")))
                 .andExpect(jsonPath("$[0].id").value(id))
@@ -193,6 +199,144 @@ class FluxoBicoTests {
         mvc.perform(com(forn, get("/api/v1/bicos/" + id))).andExpect(jsonPath("$.status").value("CANCELADO"));
         mvc.perform(com(forn, get("/api/v1/bicos/" + id + "/pagamento"))).andExpect(jsonPath("$.status").value("ESTORNADO"));
         mvc.perform(com(admin, post("/api/v1/admin/bicos/" + id + "/cancelar"))).andExpect(status().isConflict());
+    }
+
+    /** Bico pago por "forn" e aceito por "prest" (área na Vila Mariana); devolve o id. */
+    String bicoPago(String forn, String prest, int diasAte) throws Exception {
+        String id = JsonPath.read(mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico(diasAte)))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        mvc.perform(com(prest, post("/api/v1/bicos/" + id + "/aceitar"))).andExpect(status().isOk());
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/pagamento"))).andExpect(jsonPath("$.status").value("RETIDO"));
+        return id;
+    }
+
+    @Test
+    void depoisDePagoFornecedorCancelaComAntecedenciaEPrestadorPodeDesistir() throws Exception {
+        String forn = cadastrar("11977790001", "FORNECEDOR", "Carla Souza");
+        String rafa = cadastrar("11977790002", "PRESTADOR", "Rafa Santos");
+        definirArea(rafa, VILA_MARIANA, 5);
+
+        // fornecedor cancela 3 dias antes: estorno integral
+        String id = bicoPago(forn, rafa, 3);
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/cancelar"))).andExpect(status().isForbidden());
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/cancelar"))).andExpect(jsonPath("$.status").value("CANCELADO"));
+        mvc.perform(com(forn, get("/api/v1/bicos/" + id + "/pagamento"))).andExpect(jsonPath("$.status").value("ESTORNADO"));
+
+        // prestador desiste depois do pagamento: estorno e o bico volta a ficar aberto para outro prestador
+        String outro = bicoPago(forn, rafa, 3);
+        mvc.perform(com(rafa, get("/api/v1/bicos/" + outro)))
+                .andExpect(jsonPath("$.acoes").value(org.hamcrest.Matchers.contains("concluir", "desistir")));
+        mvc.perform(com(forn, post("/api/v1/bicos/" + outro + "/recusar-prestador"))).andExpect(status().isForbidden());
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + outro + "/desistir")))
+                .andExpect(jsonPath("$.status").value("ABERTO"))
+                .andExpect(jsonPath("$.prestador").doesNotExist());
+        mvc.perform(com(forn, get("/api/v1/bicos/" + outro + "/pagamento"))).andExpect(jsonPath("$.status").value("ESTORNADO"));
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + outro + "/aceitar"))).andExpect(jsonPath("$.status").value("AGUARDANDO_PAGAMENTO"));
+        mvc.perform(com(forn, post("/api/v1/bicos/" + outro + "/pagamento"))).andExpect(status().isCreated());
+    }
+
+    @Test
+    void contestacaoParaOBicoEOSuporteDecide() throws Exception {
+        String forn = cadastrar("11977791001", "FORNECEDOR", "Carla Souza");
+        String rafa = cadastrar("11977791002", "PRESTADOR", "Rafa Santos");
+        String intruso = cadastrar("11977791003", "PRESTADOR", "Zé Intruso");
+        String admin = entrar("11900000000").accessToken;
+        definirArea(rafa, VILA_MARIANA, 5);
+        String contestacao = "{\"motivo\":\"SERVICO_INCOMPLETO\",\"descricao\":\"Ficou metade do entulho.\"}";
+
+        // concluído → contestado → estornado
+        String id = bicoPago(forn, rafa, 3);
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/concluir"))).andExpect(status().isOk());
+        mvc.perform(com(forn, get("/api/v1/bicos/" + id)))
+                .andExpect(jsonPath("$.acoes").value(org.hamcrest.Matchers.contains("confirmar", "contestar")))
+                .andExpect(jsonPath("$.prazoContestacao").exists());
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/contestar")).content(contestacao)).andExpect(status().isForbidden());
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/contestar")).content("{\"motivo\":\"INVENTADO\",\"descricao\":\"x\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/contestar")).content(contestacao))
+                .andExpect(jsonPath("$.status").value("EM_CONTESTACAO"))
+                .andExpect(jsonPath("$.contestacao.motivo").value("SERVICO_INCOMPLETO"))
+                .andExpect(jsonPath("$.acoes.length()").value(0));
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/confirmar")).content("{\"nota\":5}")).andExpect(status().isConflict());
+
+        // a confirmação automática não mexe em bico contestado
+        jdbc.sql("UPDATE bico SET concluido_em = now() - interval '5 days' WHERE id = ?").param(java.util.UUID.fromString(id)).update();
+        bicoService.confirmarAutomaticamente(java.util.UUID.fromString(id));
+        mvc.perform(com(forn, get("/api/v1/bicos/" + id))).andExpect(jsonPath("$.status").value("EM_CONTESTACAO"));
+
+        mvc.perform(com(rafa, get("/api/v1/bicos/" + id)))
+                .andExpect(jsonPath("$.acoes").value(org.hamcrest.Matchers.contains("responder_contestacao")))
+                .andExpect(jsonPath("$.contestacao.descricao").value("Ficou metade do entulho."));
+        mvc.perform(com(intruso, post("/api/v1/bicos/" + id + "/contestacao/resposta")).content("{\"resposta\":\"x\"}"))
+                .andExpect(status().is4xxClientError());
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/contestacao/resposta")).content("{\"resposta\":\"Levei tudo que cabia na caçamba.\"}"))
+                .andExpect(jsonPath("$.contestacao.resposta").value("Levei tudo que cabia na caçamba."))
+                .andExpect(jsonPath("$.acoes.length()").value(0));
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/contestacao/resposta")).content("{\"resposta\":\"de novo\"}"))
+                .andExpect(status().isConflict());
+
+        mvc.perform(com(admin, get("/api/v1/admin/bicos")))
+                .andExpect(jsonPath("$[0].id").value(id))
+                .andExpect(jsonPath("$[0].contestacao.resposta").value("Levei tudo que cabia na caçamba."));
+        mvc.perform(com(forn, post("/api/v1/admin/bicos/" + id + "/contestacao/decisao")).content("{\"decisao\":\"LIBERAR\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(com(admin, post("/api/v1/admin/bicos/" + id + "/contestacao/decisao"))
+                .content("{\"decisao\":\"ESTORNAR\",\"observacao\":\"Fotos mostram o serviço pela metade.\"}"))
+                .andExpect(status().is2xxSuccessful());
+        mvc.perform(com(forn, get("/api/v1/bicos/" + id)))
+                .andExpect(jsonPath("$.status").value("CANCELADO"))
+                .andExpect(jsonPath("$.contestacao.decisao").value("ESTORNADO"));
+        mvc.perform(com(forn, get("/api/v1/bicos/" + id + "/pagamento"))).andExpect(jsonPath("$.status").value("ESTORNADO"));
+        mvc.perform(com(admin, post("/api/v1/admin/bicos/" + id + "/contestacao/decisao")).content("{\"decisao\":\"LIBERAR\"}"))
+                .andExpect(status().isConflict());
+
+        // pago, data passou sem conclusão → "não compareceu" → suporte libera
+        String sumiu = bicoPago(forn, rafa, 3);
+        mvc.perform(com(forn, post("/api/v1/bicos/" + sumiu + "/contestar")).content(contestacao)).andExpect(status().isConflict());
+        // "ontem" no fuso da API (São Paulo), não no do banco: entre 21h e 0h de Brasília o UTC já é o dia seguinte
+        var ontem = java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).minusDays(1);
+        jdbc.sql("UPDATE bico SET data = ? WHERE id = ?").params(ontem, java.util.UUID.fromString(sumiu)).update();
+        mvc.perform(com(forn, get("/api/v1/bicos/" + sumiu)))
+                .andExpect(jsonPath("$.acoes").value(org.hamcrest.Matchers.contains("contestar")));
+        mvc.perform(com(forn, post("/api/v1/bicos/" + sumiu + "/contestar"))
+                        .content("{\"motivo\":\"NAO_COMPARECEU\",\"descricao\":\"Esperei a manhã toda.\"}"))
+                .andExpect(jsonPath("$.status").value("EM_CONTESTACAO"));
+        mvc.perform(com(admin, post("/api/v1/admin/bicos/" + sumiu + "/contestacao/decisao")).content("{\"decisao\":\"LIBERAR\"}"))
+                .andExpect(status().is2xxSuccessful());
+        mvc.perform(com(forn, get("/api/v1/bicos/" + sumiu))).andExpect(jsonPath("$.status").value("PAGO"));
+        mvc.perform(com(forn, get("/api/v1/bicos/" + sumiu + "/pagamento"))).andExpect(jsonPath("$.status").value("LIBERADO"));
+    }
+
+    @Test
+    void pushParaOContratanteQuandoPrecisaAgirOuOdinheiroMuda() throws Exception {
+        String forn = cadastrar("11977781001", "FORNECEDOR", "Carla Souza");
+        String rafa = cadastrar("11977781002", "PRESTADOR", "Rafa Santos");
+        String admin = entrar("11900000000").accessToken;
+        definirArea(rafa, VILA_MARIANA, 5);
+        String tCarla = "ExponentPushToken[carlaAAAAAAAAAAA]";
+        registrarAparelho(forn, tCarla);
+
+        String id = JsonPath.read(mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico()))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/aceitar"))).andExpect(status().isOk());
+        esperar(() -> push.para(tCarla).size() == 1);
+        var aceite = push.para(tCarla).getFirst().push();
+        assertThat(aceite.titulo()).isEqualTo("Rafa quer fazer seu bico");
+        assertThat(aceite.corpo()).contains("R$ 157,50");
+        assertThat(aceite.dados()).containsEntry("tela", "meus-bicos").containsEntry("bicoId", id);
+
+        // o que a própria contratante faz (pagar) não vira aviso para ela
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/pagamento"))).andExpect(status().isCreated());
+        mvc.perform(com(rafa, post("/api/v1/bicos/" + id + "/concluir"))).andExpect(status().isOk());
+        esperar(() -> push.para(tCarla).size() == 2);
+        assertThat(push.para(tCarla).get(1).push().titulo()).isEqualTo("Serviço concluído?");
+
+        mvc.perform(com(forn, post("/api/v1/bicos/" + id + "/contestar")).content("{\"motivo\":\"OUTRO\",\"descricao\":\"x\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(com(admin, post("/api/v1/admin/bicos/" + id + "/contestacao/decisao")).content("{\"decisao\":\"ESTORNAR\"}"))
+                .andExpect(status().is2xxSuccessful());
+        esperar(() -> push.para(tCarla).size() == 3);
+        assertThat(push.para(tCarla).get(2).push().corpo()).contains("devolveu o pagamento");
     }
 
     @Test
@@ -447,11 +591,15 @@ class FluxoBicoTests {
     }
 
     String novoBico() {
+        return novoBico(3);
+    }
+
+    String novoBico(int diasAte) {
         return """
                 {"categoriaId":"mudanca","titulo":"Tirar entulho do terreno dos fundos","descricao":"Restos de reforma.",
                  "quantidade":3,"ajustePct":0,"data":"%s","lat":%s,"lng":%s,"cep":"04010000",
                  "bairro":"Vila Mariana","cidade":"São Paulo","endereco":"Rua Domingos de Morais, 100"}
-                """.formatted(LocalDate.now().plusDays(3), VILA_MARIANA[0], VILA_MARIANA[1]);
+                """.formatted(LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(diasAte), VILA_MARIANA[0], VILA_MARIANA[1]);
     }
 
     static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder b) {

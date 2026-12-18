@@ -144,6 +144,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px max(4vw, 14px) 96px; }
 .status.AGUARDANDO_PAGAMENTO { background: var(--amFundo); color: var(--am); }
 .status.ACEITO { background: var(--blFundo); color: var(--bl); }
 .status.CONCLUIDO { background: var(--amFundo); color: var(--am); }
+.status.EM_CONTESTACAO { background: var(--perigoFundo); color: var(--perigo); }
 .status.PAGO { background: var(--okFundo); color: var(--ok); }
 .status.CANCELADO { background: var(--line); color: var(--mute); }
 
@@ -314,3 +315,22 @@ dialog .acoes { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: 
 .legal article ul, .legal article ol { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
 
 .excluir-conta { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- contestação e prazos no cartão ---------- */
+.prazo { font-size: 13px; color: var(--mute); margin-top: 8px; }
+.prazo b { color: var(--ink); font-weight: 600; }
+.contestacao { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--perigoFundo); font-size: 14px; display: grid; gap: 6px; }
+.contestacao .quem { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--perigo); }
+.contestacao p { color: var(--ink); }
+.contestacao .resposta { border-top: 1px solid color-mix(in srgb, var(--perigo) 20%, transparent); padding-top: 6px; }
+.contestacao .decisao { font-weight: 600; }
+.motivos { display: grid; gap: 8px; margin: 12px 0; }
+.motivos label { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.motivos label:has(input:checked) { border-color: var(--orD); background: var(--soft); }
+.cep-linha { display: flex; gap: 8px; align-items: flex-end; }
+.cep-linha .campo { flex: 1; }
+.achado { font-size: 13px; color: var(--mute); }
+.achado b { color: var(--ink); }
+.linha-contestacao td { padding-top: 0; }
+.ticket .prazo { margin: 0 16px 14px; }
+.ticket .contestacao { margin: 0 16px 14px; }

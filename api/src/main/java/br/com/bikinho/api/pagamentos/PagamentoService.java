@@ -48,6 +48,13 @@ public class PagamentoService {
         if (pagamentos.findFirstByBicoIdAndStatusInOrderByCriadoEmDesc(bicoId, ATIVOS).isPresent()) {
             throw ApiException.conflito("pagamento_em_andamento", "Já existe um pagamento em andamento para este bico.");
         }
+        var retencao = gateways.atual().retencaoMaxima();
+        // conclusão no dia marcado + prazo de contestação + 1 dia de folga precisam caber na retenção do provedor
+        if (retencao != null && b.getData().plusDays(4).atStartOfDay(java.time.ZoneId.of("America/Sao_Paulo")).toInstant()
+                .isAfter(java.time.Instant.now().plus(retencao))) {
+            throw ApiException.conflito("data_alem_da_retencao", "Esse bico é para daqui a muito tempo: o pagamento só pode ser feito até "
+                    + (retencao.toDays() - 4) + " dias antes da data. Pague mais perto do dia.");
+        }
         var s = b.split();
         Pagamento p = pagamentos.save(new Pagamento(bicoId, b.getPrestadorId(), gateways.atual().provedor(), s.contratantePagaCentavos(),
                 s.plataformaCentavos(), s.prestadorRecebeCentavos()));
@@ -87,7 +94,7 @@ public class PagamentoService {
         return pagamentos.findFirstByBicoIdOrderByCriadoEmDesc(bicoId).orElseThrow(() -> ApiException.naoEncontrado("Pagamento"));
     }
 
-    /** Pagamento acompanha o bico: PAGO libera o split; voltar para ABERTO ou cancelar estorna o que estiver ativo. */
+    /** Pagamento acompanha o bico: PAGO libera o repasse; voltar para ABERTO ou cancelar estorna o que estiver ativo. */
     @EventListener
     public void aoMudarBico(BicoStatusAlterado e) {
         if (e.para() == StatusBico.PAGO) {
@@ -96,8 +103,9 @@ public class PagamentoService {
                 p.mudar(Pagamento.Status.LIBERADO);
             });
         }
-        // Voltar a ABERTO (fornecedor recusou / prestador desistiu) ou cancelar em qualquer etapa (inclusive pelo suporte)
-        if (e.para() == StatusBico.CANCELADO || (e.de() == StatusBico.AGUARDANDO_PAGAMENTO && e.para() == StatusBico.ABERTO)) {
+        // Voltar a ABERTO (fornecedor recusou / prestador desistiu, antes ou depois de pagar) ou cancelar em qualquer
+        // etapa (fornecedor no prazo, suporte, contestação decidida a favor do contratante)
+        if (e.para() == StatusBico.CANCELADO || (e.de() != null && e.de() != StatusBico.ABERTO && e.para() == StatusBico.ABERTO)) {
             pagamentos.findFirstByBicoIdAndStatusInOrderByCriadoEmDesc(e.bicoId(), ATIVOS).ifPresent(p -> {
                 gateways.de(p).cancelar(p);
                 p.mudar(p.getStatus() == Pagamento.Status.RETIDO ? Pagamento.Status.ESTORNADO : Pagamento.Status.FALHOU);

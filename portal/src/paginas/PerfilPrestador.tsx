@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { api, dados } from "../api";
-import { BAIRROS, bairroMaisProximo, NOMES_BAIRROS } from "../bairros";
+import { CampoLocalizacao, useLocalizacao } from "../componentes/Localizacao";
 import { AvisoErro } from "../componentes/Erro";
 import { Recebimento } from "../componentes/Recebimento";
 import { Carregando } from "../componentes/Estado";
@@ -21,32 +21,30 @@ export function PerfilPrestador() {
   const categorias = useQuery({ queryKey: ["categorias"], queryFn: () => dados(api.GET("/api/v1/categorias")) });
   const salvarArea = useSalvarArea();
 
-  const [bairro, setBairro] = useState("Vila Mariana");
-  const [ponto, setPonto] = useState<[number, number] | null>(null);
+  const loc = useLocalizacao();
+  const { setLocal } = loc;
   const [raio, setRaio] = useState(5);
   const primeiraVez = perfil.isSuccess && !perfil.data.area;
 
   useEffect(() => {
     const a = perfil.data?.area;
-    if (a) { setRaio(a.raioKm ?? 5); if (a.bairro) setBairro(a.bairro); setPonto([a.lat!, a.lng!]); }
-  }, [perfil.data?.area]);
+    if (a) {
+      setRaio(a.raioKm ?? 5);
+      setLocal({ cep: "", bairro: a.bairro ?? "", cidade: a.cidade ?? "", ponto: [a.lat!, a.lng!], precisao: "salvo" });
+    }
+  }, [perfil.data?.area, setLocal]);
 
   const habilidades = useMutation({
     mutationFn: (cats: string[]) => dados(api.PUT("/api/v1/prestadores/me/habilidades", { body: { categorias: cats } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["prestador"] }),
   });
 
-  function usarLocalizacao() {
-    navigator.geolocation?.getCurrentPosition(
-      (p) => { setPonto([p.coords.latitude, p.coords.longitude]); setBairro(bairroMaisProximo(p.coords.latitude, p.coords.longitude)); },
-      () => toast("Não foi possível pegar sua localização. Escolha o bairro."),
-    );
-  }
-
   function salvar(e: FormEvent) {
     e.preventDefault();
-    const [lat, lng] = ponto ?? BAIRROS[bairro];
-    salvarArea.mutate({ lat, lng, raioKm: raio, bairro, cidade: "São Paulo" }, {
+    const { ponto, bairro, cidade } = loc.local;
+    if (!ponto) return toast("Informe o CEP de onde você sai ou use sua localização.");
+    const [lat, lng] = ponto;
+    salvarArea.mutate({ lat, lng, raioKm: raio, bairro: bairro.trim() || undefined, cidade: cidade || undefined }, {
       onSuccess: () => { toast("Área de atendimento salva."); if (primeiraVez) navegar("/bicos"); },
     });
   }
@@ -67,19 +65,14 @@ export function PerfilPrestador() {
         <form className="painel" onSubmit={salvar}>
           <h2 style={{ marginBottom: 16 }}>Onde você atende</h2>
           <AvisoErro erro={salvarArea.error} />
-          <label className="campo">
-            Bairro de base
-            <select value={bairro} onChange={(e) => { setBairro(e.target.value); setPonto(null); }}>
-              {NOMES_BAIRROS.map((n) => <option key={n}>{n}</option>)}
-            </select>
-            <button type="button" className="link-btn" style={{ alignSelf: "flex-start" }} onClick={usarLocalizacao}>Usar minha localização</button>
-          </label>
+          <p className="sub" style={{ marginBottom: 12 }}>De onde você sai: o CEP de casa serve. O endereço não aparece para ninguém.</p>
+          <CampoLocalizacao loc={loc} rotuloBairro="Bairro de base" />
           <label className="campo">
             Raio de atendimento: <b>{raio} km</b>
             <input type="range" min={1} max={30} step={1} value={raio} onChange={(e) => setRaio(Number(e.target.value))} />
             <span className="dica">Até onde você topa ir para fazer um bico.</span>
           </label>
-          <button className="btn bico" disabled={salvarArea.isPending}>Salvar área</button>
+          <button className="btn bico" disabled={salvarArea.isPending || loc.buscando}>Salvar área</button>
         </form>
         <div className="painel">
           <h2 style={{ marginBottom: 6 }}>Habilidades</h2>

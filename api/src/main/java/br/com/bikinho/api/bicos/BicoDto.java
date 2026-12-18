@@ -7,15 +7,24 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** Visão do bico para quem está pedindo: endereço e telefone só aparecem quando "revelaContato". */
+/**
+ * Visão do bico para quem está pedindo: endereço e telefone só aparecem quando "revelaContato".
+ * prazoCancelamento: até quando o fornecedor cancela um bico pago com estorno (só em ACEITO).
+ * prazoContestacao: até quando o fornecedor confirma ou contesta (só em CONCLUIDO); depois, confirmação automática.
+ */
 public record BicoDto(
         UUID id, String titulo, String descricao,
         CategoriaResumo categoria, BigDecimal quantidade, int ajustePct,
         long valorCentavos, BigDecimal comissaoPrestadorPct, BigDecimal taxaContratantePct, Dinheiro.Split split,
         StatusBico status, LocalDate data, String bairro, String cidade, String endereco, Double distanciaKm,
-        Pessoa fornecedor, Pessoa prestador, Integer nota, List<String> acoes, Instant criadoEm) {
+        Pessoa fornecedor, Pessoa prestador, Integer nota, List<String> acoes, Instant criadoEm,
+        Instant prazoCancelamento, Instant prazoContestacao, Contestacao contestacao) {
 
     public record CategoriaResumo(String id, String nome, String unidade) {}
 
     public record Pessoa(UUID id, String nome, String telefone) {}
+
+    /** Só para as partes e o suporte. "decisao": LIBERADO ou ESTORNADO, depois que o suporte decide. */
+    public record Contestacao(String motivo, String descricao, Instant criadaEm, String resposta, Instant respondidaEm,
+                              String decisao, String observacaoSuporte, Instant decididaEm) {}
 }

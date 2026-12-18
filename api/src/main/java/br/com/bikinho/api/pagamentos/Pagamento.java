@@ -29,6 +29,7 @@ public class Pagamento {
     private String pixCopiaECola;
     private String pixQrBase64;
     private Instant pixExpiraEm;
+    private String modalidade;
     @Enumerated(EnumType.STRING)
     private Status status;
     private Instant criadoEm;
@@ -55,6 +56,7 @@ public class Pagamento {
         this.pixCopiaECola = c.pixCopiaECola();
         this.pixQrBase64 = c.pixQrBase64();
         this.pixExpiraEm = c.pixExpiraEm();
+        this.modalidade = c.modalidade();
     }
 
     void mudar(Status s) {
@@ -75,4 +77,5 @@ public class Pagamento {
     public String getPixCopiaECola() { return pixCopiaECola; }
     public String getPixQrBase64() { return pixQrBase64; }
     public Instant getPixExpiraEm() { return pixExpiraEm; }
+    public String getModalidade() { return modalidade; }
 }

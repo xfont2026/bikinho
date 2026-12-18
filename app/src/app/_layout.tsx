@@ -1,8 +1,8 @@
-import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque/700Bold";
-import { BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque/800ExtraBold";
-import { HankenGrotesk_400Regular } from "@expo-google-fonts/hanken-grotesk/400Regular";
-import { HankenGrotesk_500Medium } from "@expo-google-fonts/hanken-grotesk/500Medium";
-import { HankenGrotesk_600SemiBold } from "@expo-google-fonts/hanken-grotesk/600SemiBold";
+import { Archivo_700Bold } from "@expo-google-fonts/archivo/700Bold";
+import { Archivo_800ExtraBold } from "@expo-google-fonts/archivo/800ExtraBold";
+import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
+import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
+import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -18,8 +18,7 @@ SplashScreen.preventAutoHideAsync();
 
 export default function Raiz() {
   const [fontes, erroFontes] = useFonts({
-    BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold,
-    HankenGrotesk_400Regular, HankenGrotesk_500Medium, HankenGrotesk_600SemiBold,
+    Archivo_700Bold, Archivo_800ExtraBold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold,
   });
   const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000 } } }));
   if (!fontes && !erroFontes) return null;
@@ -38,7 +37,7 @@ export default function Raiz() {
   );
 }
 
-/** Quem vê o quê: sem sessão → entrar; cadastro incompleto → cadastro; contratante → aviso; prestador → abas. */
+/** Quem vê o quê: sem sessão → entrar; cadastro incompleto → cadastro; prestador → (abas); contratante → (contratante); admin → aviso. */
 function Rotas() {
   const { carregando, me } = useSessao();
   useEffect(() => { if (!carregando) SplashScreen.hideAsync(); }, [carregando]);
@@ -53,11 +52,14 @@ function Rotas() {
       <Stack.Protected guard={!!me && !completo}>
         <Stack.Screen name="cadastro" />
       </Stack.Protected>
-      <Stack.Protected guard={completo && me?.tipo !== "PRESTADOR"}>
-        <Stack.Screen name="so-prestador" />
+      <Stack.Protected guard={completo && me?.tipo === "ADMIN"}>
+        <Stack.Screen name="so-admin" />
       </Stack.Protected>
       <Stack.Protected guard={completo && me?.tipo === "PRESTADOR"}>
         <Stack.Screen name="(abas)" />
+      </Stack.Protected>
+      <Stack.Protected guard={completo && me?.tipo === "FORNECEDOR"}>
+        <Stack.Screen name="(contratante)" />
       </Stack.Protected>
     </Stack>
   );

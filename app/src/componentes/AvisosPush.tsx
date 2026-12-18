@@ -4,7 +4,7 @@ import { Linking, Pressable, View } from "react-native";
 import { api, dados } from "@/api";
 import { ativarPush, useEstadoPush } from "@/notificacoes";
 import { cor, fonte } from "@/tema";
-import { Aviso, Botao, Cartao, Chip, Ponto, T } from "./ui";
+import { Aviso, Botao, Cartao, Chip, Pilula, T } from "./ui";
 
 function useAtivar() {
   const qc = useQueryClient();
@@ -12,7 +12,8 @@ function useAtivar() {
 }
 
 /** Convite em "Bicos perto": pergunta só quando faz sentido, e some se a pessoa disser "agora não". */
-export function ConvitePush() {
+/** "contratante": textos para quem publica bicos (aceite, conclusão, contestação) em vez de bicos novos no raio. */
+export function ConvitePush({ contratante }: { contratante?: boolean }) {
   const estado = useEstadoPush().data;
   const ativar = useAtivar();
   const [dispensado, setDispensado] = useState(false);
@@ -21,8 +22,11 @@ export function ConvitePush() {
   return (
     <Cartao style={{ gap: 12 }}>
       <View style={{ gap: 4 }}>
-        <T v="h3">Saiba na hora quando aparecer bico</T>
-        <T v="sub" style={{ fontSize: 14 }}>A gente avisa no celular quando surgir bico no seu raio e quando o pagamento for garantido.</T>
+        <T v="h3">{contratante ? "Saiba na hora quando alguém aceitar" : "Saiba na hora quando aparecer bico"}</T>
+        <T v="sub" style={{ fontSize: 14 }}>
+          {contratante ? "A gente avisa no celular quando alguém do bairro aceitar seu bico e quando o serviço for concluído."
+            : "A gente avisa no celular quando surgir bico no seu raio e quando o pagamento for garantido."}
+        </T>
       </View>
       <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
         <Botao titulo="Ativar avisos" pequeno carregando={ativar.isPending} onPress={() => ativar.mutate()} />
@@ -35,7 +39,7 @@ export function ConvitePush() {
 }
 
 /** Situação dos avisos no Perfil. Não aparece onde push não existe (web, simulador). */
-export function AjustePush() {
+export function AjustePush({ contratante }: { contratante?: boolean }) {
   const estado = useEstadoPush().data;
   const ativar = useAtivar();
   if (!estado || estado === "indisponivel") return null;
@@ -44,12 +48,14 @@ export function AjustePush() {
     <Cartao style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <T v="h2">Avisos no celular</T>
-        <Ponto cor={estado === "ativo" ? cor.verde : cor.suave} texto={estado === "ativo" ? "Ligados" : "Desligados"} />
+        <Pilula cor={estado === "ativo" ? cor.verde : cor.suave} fundo={estado === "ativo" ? cor.verdeFundo : cor.linha} texto={estado === "ativo" ? "Ligados" : "Desligados"} />
       </View>
-      {estado === "ativo" && <PreferenciasAvisos />}
+      {estado === "ativo" && !contratante && <PreferenciasAvisos />}
       {estado === "pendente" && (
         <>
-          <T v="sub" style={{ fontSize: 14 }}>Ligue para saber na hora quando aparecer bico no seu raio.</T>
+          <T v="sub" style={{ fontSize: 14 }}>
+            {contratante ? "Ligue para saber na hora quando alguém aceitar ou concluir seu bico." : "Ligue para saber na hora quando aparecer bico no seu raio."}
+          </T>
           <Botao titulo="Ativar avisos" tipo="contorno" carregando={ativar.isPending} onPress={() => ativar.mutate()} />
         </>
       )}
