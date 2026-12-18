@@ -1,9 +1,12 @@
-import { useRef, useState, type FormEvent, type RefObject } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { useNavigate } from "react-router";
 import { api, dados } from "../api";
 import { AvisoErro } from "../componentes/Erro";
 import { Icone, type NomeIcone } from "../componentes/Icone";
 import { Marca } from "../componentes/Marca";
+import { LinkSuporte } from "../componentes/Suporte";
+import { reais } from "../formato";
 import { useSessao } from "../sessao";
 
 const PASSOS: Array<[NomeIcone, string]> = [
@@ -29,12 +32,28 @@ const SEGURANCA: Array<[NomeIcone, string, string]> = [
   ["pino", "Conexões na região", "Aproxime quem precisa de quem sabe fazer no mesmo bairro."],
 ];
 
+type Papel = "PRESTADOR" | "FORNECEDOR";
+const CHAVE_PAPEL = "bikinho.papel";
+
+function lembrarPapel(p: Papel) {
+  try { sessionStorage.setItem(CHAVE_PAPEL, p); } catch { /* navegação privada: o cadastro pergunta de novo */ }
+}
+
+/** Papel escolhido na página inicial ("Quero fazer um bico" ou "Preciso de um bico"), para já vir marcado no cadastro. */
+export function papelEscolhido(): Papel | null {
+  try {
+    const p = sessionStorage.getItem(CHAVE_PAPEL);
+    return p === "PRESTADOR" || p === "FORNECEDOR" ? p : null;
+  } catch { return null; }
+}
+
 /** Página inicial para quem não entrou: apresenta o Bikinho e faz o login por código no celular. */
 export function Entrada() {
   const telefoneRef = useRef<HTMLInputElement>(null);
 
-  /** Leva ao cartão de entrada e já deixa o cursor no campo do celular. */
-  function irParaEntrar() {
+  /** Leva ao cartão de entrada e já deixa o cursor no campo do celular. O papel escolhido vem marcado no cadastro. */
+  function irParaEntrar(papel?: Papel) {
+    if (papel) lembrarPapel(papel);
     document.getElementById("entrar")?.scrollIntoView({ behavior: "smooth", block: "center" });
     telefoneRef.current?.focus({ preventScroll: true });
   }
@@ -47,6 +66,7 @@ export function Entrada() {
           <nav aria-label="Navegação principal">
             <a href="#como-funciona">Como funciona</a>
             <a href="#servicos">Serviços</a>
+            <a href="#taxas">Taxas</a>
             <a href="#seguranca">Segurança</a>
           </nav>
           <a href="#entrar" className="btn primario" onClick={(e) => { e.preventDefault(); irParaEntrar(); }}>
@@ -68,10 +88,12 @@ export function Entrada() {
                 Pequenos serviços no seu bairro. Quem precisa publica, quem mora perto faz, e o dinheiro só sai depois que o serviço é confirmado.
               </p>
               <div className="heroi-acoes">
-                <a href="#entrar" className="btn primario grande" onClick={(e) => { e.preventDefault(); irParaEntrar(); }}>
+                <a href="#entrar" className="btn primario grande" onClick={(e) => { e.preventDefault(); irParaEntrar("PRESTADOR"); }}>
                   Quero fazer um bico <Icone nome="seta" tamanho={18} />
                 </a>
-                <a href="#como-funciona" className="btn contorno grande">Como funciona</a>
+                <a href="#entrar" className="btn contorno grande" onClick={(e) => { e.preventDefault(); irParaEntrar("FORNECEDOR"); }}>
+                  Preciso de um bico
+                </a>
               </div>
               <ul className="garantias">
                 <li><Icone nome="check" tamanho={16} /> Gente da sua região</li>
@@ -84,7 +106,7 @@ export function Entrada() {
               <div className="fundo-menta" aria-hidden="true" />
               <p className="etiqueta" aria-hidden="true"><span><Icone nome="aperto" tamanho={15} /></span> Feito entre vizinhos</p>
               <div id="entrar" className="cartao-entrar">
-                <CartaoEntrar telefoneRef={telefoneRef} />
+                <CartaoEntrar telefoneRef={telefoneRef} destino="/" />
               </div>
             </div>
           </div>
@@ -153,6 +175,8 @@ export function Entrada() {
           </div>
         </section>
 
+        <QuantoCusta />
+
         <section id="seguranca" className="seguranca">
           <div className="faixa seguranca-grade">
             <div>
@@ -160,6 +184,7 @@ export function Entrada() {
               <p className="sobretitulo">Confiança em cada etapa</p>
               <h2>Segurança para os dois lados.</h2>
               <p className="sub">Um jeito simples de combinar serviços, com clareza do começo ao pagamento.</p>
+              <p className="ajuda-contato"><Icone nome="aperto" tamanho={16} /> Dúvida ou problema? Fale com a gente: <LinkSuporte /></p>
             </div>
             <div className="seguranca-cards">
               {SEGURANCA.map(([icone, titulo, texto]) => (
@@ -195,7 +220,8 @@ export function Entrada() {
           <Marca href="#inicio" />
           <p className="sub">Pequenos serviços. Grandes encontros no bairro.</p>
           <div>
-            <nav aria-label="Documentos"><a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a></nav>
+            <nav aria-label="Documentos"><LinkSuporte>Suporte</LinkSuporte><a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a></nav>
+            <small>Suporte: <LinkSuporte /></small>
             <small>© {new Date().getFullYear()} Bikinho. Feito para aproximar.</small>
           </div>
         </div>
@@ -205,7 +231,12 @@ export function Entrada() {
 }
 
 /** Login sem senha: celular → código de 6 números. */
-function CartaoEntrar({ telefoneRef }: { telefoneRef: RefObject<HTMLInputElement | null> }) {
+export function CartaoEntrar({ telefoneRef, destino, aviso }: {
+  telefoneRef?: RefObject<HTMLInputElement | null>;
+  /** Para onde ir depois de entrar; em URL privada, a própria URL. */
+  destino: string;
+  aviso?: string;
+}) {
   const { entrar } = useSessao();
   const navegar = useNavigate();
   const [etapa, setEtapa] = useState<"telefone" | "codigo">("telefone");
@@ -238,7 +269,7 @@ function CartaoEntrar({ telefoneRef }: { telefoneRef: RefObject<HTMLInputElement
     setEnviando(true);
     try {
       const me = await entrar(telefone, codigo);
-      navegar(me.cadastroCompleto ? "/" : "/cadastro", { replace: true });
+      navegar(me.cadastroCompleto ? destino : "/cadastro", { replace: true });
     } catch (x) {
       setErro(x);
     } finally {
@@ -281,6 +312,7 @@ function CartaoEntrar({ telefoneRef }: { telefoneRef: RefObject<HTMLInputElement
         <h2>Entrar ou criar conta</h2>
         <p className="sub">Um código no seu celular e você já está dentro.</p>
       </div>
+      {aviso && <div className="aviso info">{aviso}</div>}
       <div className="dica-menta">
         <span className="quadro branco"><Icone nome="celular" /></span>
         <div><b>Simples pelo celular</b><small>Sem senha para lembrar.</small></div>
@@ -295,5 +327,89 @@ function CartaoEntrar({ telefoneRef }: { telefoneRef: RefObject<HTMLInputElement
       </button>
       <p className="protegido"><Icone nome="cadeado" tamanho={14} /> Seus dados ficam protegidos.</p>
     </form>
+  );
+}
+
+/** Taxas abertas: percentuais vigentes e um simulador com a mesma conta que a API faz ao publicar. */
+function QuantoCusta() {
+  const categorias = useQuery({ queryKey: ["categorias"], queryFn: () => dados(api.GET("/api/v1/categorias")) });
+  const [cat, setCat] = useState("");
+  const [qtd, setQtd] = useState("1");
+  const escolhida = categorias.data?.find((c) => c.id === cat) ?? categorias.data?.[0];
+  useEffect(() => { if (!cat && categorias.data?.[0]?.id) setCat(categorias.data[0].id); }, [cat, categorias.data]);
+
+  const quantidade = Number(qtd.replace(",", "."));
+  const valida = Number.isFinite(quantidade) && quantidade > 0 && quantidade <= 1000;
+  const est = useQuery({
+    queryKey: ["estimativa-publica", escolhida?.id, quantidade],
+    enabled: !!escolhida?.id && valida,
+    queryFn: () => dados(api.POST("/api/v1/estimativas", { body: { categoriaId: escolhida!.id!, quantidade, ajustePct: 0 } })),
+    placeholderData: (anterior) => anterior,
+  });
+  const e = est.data;
+  const pct = (v?: number) => (v == null ? "…" : `${String(v).replace(".", ",")}%`);
+
+  return (
+    <section id="taxas" className="taxas">
+      <div className="faixa taxas-grade">
+        <div>
+          <p className="sobretitulo">Sem letra miúda</p>
+          <h2>Quanto custa, com todas as contas.</h2>
+          <p className="sub">
+            O preço de cada bico sai de uma tabela por categoria e quem publica pode ajustar em até 30%. Em cima do valor do bico,
+            o contratante paga a taxa de serviço e o prestador paga a comissão. O dinheiro fica guardado e só é liberado ao prestador
+            depois da confirmação.
+          </p>
+          <div className="taxas-pct">
+            <div><b>{pct(e?.taxaContratantePct)}</b><span>taxa de serviço, paga por quem contrata</span></div>
+            <div><b>{pct(e?.comissaoPrestadorPct)}</b><span>comissão, descontada de quem faz</span></div>
+          </div>
+        </div>
+
+        <div className="simulador">
+          <p className="sobretitulo">Simule</p>
+          <div className="linha2">
+            <label className="campo">
+              Serviço
+              <select value={escolhida?.id ?? ""} onChange={(ev) => setCat(ev.target.value)}>
+                {categorias.data?.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+            </label>
+            <label className="campo">
+              Quantidade{escolhida?.unidade ? ` (${/[aeiou]$/.test(escolhida.unidade) ? `${escolhida.unidade}s` : escolhida.unidade})` : ""}
+              <input inputMode="decimal" value={qtd} onChange={(ev) => setQtd(ev.target.value)} />
+            </label>
+          </div>
+          <dl className="conta">
+            <div><dt>Valor do bico</dt><dd>{reais(e?.valorCentavos)}</dd></div>
+            <div><dt>Taxa de serviço ({pct(e?.taxaContratantePct)})</dt><dd>+ {reais(e ? (e.split?.contratantePagaCentavos ?? 0) - (e.valorCentavos ?? 0) : undefined)}</dd></div>
+            <div className="total"><dt>Contratante paga</dt><dd>{reais(e?.split?.contratantePagaCentavos)}</dd></div>
+            <div><dt>Comissão ({pct(e?.comissaoPrestadorPct)})</dt><dd>− {reais(e ? (e.valorCentavos ?? 0) - (e.split?.prestadorRecebeCentavos ?? 0) : undefined)}</dd></div>
+            <div className="total"><dt>Prestador recebe</dt><dd>{reais(e?.split?.prestadorRecebeCentavos)}</dd></div>
+          </dl>
+          {!valida && <p className="ajuda">Informe uma quantidade maior que zero.</p>}
+          <p className="ajuda">Exemplo com o preço de tabela. O valor final aparece antes de publicar e antes de pagar.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** URL privada sem sessão (link salvo, sessão vencida): só o cartão de entrada, e depois volta para a mesma URL. */
+export function EntrarParaContinuar({ expirou }: { expirou: boolean }) {
+  const destino = window.location.pathname + window.location.search;
+  return (
+    <div className="inicio">
+      <header className="inicio-topo"><div className="faixa"><Marca /><a href="/" className="link-btn">Conhecer o Bikinho</a></div></header>
+      <main className="heroi continuar">
+        <div className="faixa">
+          <div className="cartao-entrar">
+            <CartaoEntrar destino={destino}
+              aviso={expirou ? "Sua sessão expirou. Entre de novo para continuar de onde parou." : "Entre para continuar."} />
+          </div>
+          <p className="ajuda-contato">Problema para entrar? <LinkSuporte assunto="Não consigo entrar" /></p>
+        </div>
+      </main>
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import type { TipoUsuario } from "@bikinho/api-client";
 import { api, dados } from "../api";
 import { useSessao } from "../sessao";
 import { Marca } from "./Marca";
+import { LinkSuporte } from "./Suporte";
 
 const ABAS: Record<TipoUsuario, Array<[string, string]>> = {
   FORNECEDOR: [["/publicar", "Publicar bico"], ["/meus-bicos", "Meus bicos"], ["/conta", "Conta"]],
@@ -34,6 +35,7 @@ export function Moldura() {
             {me!.nome}
             <small>{PERFIL[tipo]}</small>
           </div>
+          <LinkSuporte className="btn contorno sm" assunto={`Ajuda: conta ${PERFIL[tipo].toLowerCase()}`}>Ajuda</LinkSuporte>
           <button type="button" className="btn contorno sm" onClick={() => sair()}>Sair</button>
         </div>
       </header>

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { api, dados } from "../api";
 import { AvisoErro } from "../componentes/Erro";
 import { Marca } from "../componentes/Marca";
+import { papelEscolhido } from "./Entrada";
 import { useSessao } from "../sessao";
 
 const esquema = z.object({
@@ -18,7 +19,7 @@ type Form = z.infer<typeof esquema>;
 export function Cadastro() {
   const { atualizarMe } = useSessao();
   const navegar = useNavigate();
-  const [tipo, setTipo] = useState<"PRESTADOR" | "FORNECEDOR">("PRESTADOR");
+  const [tipo, setTipo] = useState<"PRESTADOR" | "FORNECEDOR">(() => papelEscolhido() ?? "PRESTADOR");
   const [erro, setErro] = useState<unknown>(null);
   const { register, handleSubmit, formState } = useForm<Form>({ resolver: zodResolver(esquema), defaultValues: { email: "" } });
 

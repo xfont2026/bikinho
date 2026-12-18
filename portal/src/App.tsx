@@ -9,7 +9,7 @@ import { AdminUsuarios } from "./paginas/AdminUsuarios";
 import { BicosPerto } from "./paginas/BicosPerto";
 import { Cadastro } from "./paginas/Cadastro";
 import { Conta } from "./paginas/Conta";
-import { Entrada } from "./paginas/Entrada";
+import { Entrada, EntrarParaContinuar } from "./paginas/Entrada";
 import { Legal } from "./paginas/Legal";
 import { MeusBicos } from "./paginas/MeusBicos";
 import { MeusTrabalhos } from "./paginas/MeusTrabalhos";
@@ -20,12 +20,13 @@ import { useSessao } from "./sessao";
 const INICIO: Record<TipoUsuario, string> = { FORNECEDOR: "/meus-bicos", PRESTADOR: "/bicos", ADMIN: "/admin" };
 
 export function App() {
-  const { carregando, me } = useSessao();
+  const { carregando, me, expirou } = useSessao();
   const { pathname } = useLocation();
   // termos e privacidade são públicos: abrem logado ou não (link do cadastro, das lojas de app)
   if (pathname === "/termos" || pathname === "/privacidade") return <Legal />;
   if (carregando) return <main><Carregando /></main>;
-  if (!me) return <Routes><Route path="*" element={<Entrada />} /></Routes>;
+  // Sem sessão: a página inicial só na raiz; numa URL privada, entrar e voltar para ela.
+  if (!me) return pathname === "/" ? <Entrada /> : <EntrarParaContinuar expirou={expirou} />;
   if (!me.cadastroCompleto) return <Routes><Route path="*" element={<Cadastro />} /></Routes>;
 
   const tipo = me.tipo!;

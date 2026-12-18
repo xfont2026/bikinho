@@ -35,7 +35,7 @@ function Doc({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <>
       <h1>{titulo}</h1>
-      <p className="sub">Versão de {EMPRESA.versao}. {EMPRESA.razaoSocial}, CNPJ {EMPRESA.cnpj}.</p>
+      <p className="sub">Versão de {EMPRESA.versao}. {EMPRESA.razaoSocial}, CNPJ {EMPRESA.cnpj}. Suporte e privacidade: {EMPRESA.emailPrivacidade}.</p>
       {children}
     </>
   );

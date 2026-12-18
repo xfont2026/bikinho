@@ -19,6 +19,7 @@ export function PerfilPrestador() {
   const qc = useQueryClient();
   const perfil = usePerfilPrestador();
   const categorias = useQuery({ queryKey: ["categorias"], queryFn: () => dados(api.GET("/api/v1/categorias")) });
+  const recebimento = useQuery({ queryKey: ["recebimento"], queryFn: () => dados(api.GET("/api/v1/prestadores/me/recebimento")) });
   const salvarArea = useSalvarArea();
 
   const loc = useLocalizacao();
@@ -59,6 +60,11 @@ export function PerfilPrestador() {
         <h1>{me?.nome}</h1>
         <p className="sub">Prestador · {telefone(me?.telefone)}{rep?.avaliacoes ? ` · ${String(rep.media).replace(".", ",")} ★ em ${rep.avaliacoes} avaliaç${rep.avaliacoes > 1 ? "ões" : "ão"}` : ""}</p>
       </div>
+      <Prontidao
+        area={!!perfil.data?.area}
+        habilidades={minhas.length > 0}
+        recebimento={recebimento.isSuccess ? (!recebimento.data.exigido || !!recebimento.data.conectado) : null}
+      />
       <Recebimento />
       {primeiraVez && <div className="aviso info">Primeiro passo: diga de onde você sai e até onde topa ir. Depois os bicos do seu raio aparecem.</div>}
       <div className="duas">
@@ -93,5 +99,35 @@ export function PerfilPrestador() {
       </div>
       <div style={{ marginTop: 16 }}><PainelPrivacidade /></div>
     </>
+  );
+}
+
+/** Checklist de prontidão: a conta só fica "pronta para trabalhar" com os três itens feitos. */
+function Prontidao({ area, habilidades, recebimento }: { area: boolean; habilidades: boolean; recebimento: boolean | null }) {
+  if (recebimento === null) return null;
+  const itens: Array<[boolean, string, string]> = [
+    [area, "Onde você atende", "CEP de onde você sai e o raio que topa ir."],
+    [habilidades, "Habilidades", "Pelo menos um tipo de serviço que você faz."],
+    [recebimento, "Mercado Pago conectado", "Onde cai o dinheiro de cada bico."],
+  ];
+  const feitos = itens.filter(([ok]) => ok).length;
+  const pronto = feitos === itens.length;
+  return (
+    <section className={`painel prontidao${pronto ? " pronto" : ""}`} aria-label="Prontidão para trabalhar">
+      <div className="prontidao-cab">
+        <h2>{pronto ? "Pronto para trabalhar" : "Falta pouco para começar"}</h2>
+        <span className="status">{feitos} de {itens.length}</span>
+      </div>
+      {!pronto && <p className="sub">Complete os itens abaixo para aceitar bicos perto de você.</p>}
+      <ul>
+        {itens.map(([ok, titulo, dica]) => (
+          <li key={titulo} className={ok ? "ok" : ""}>
+            <span aria-hidden="true">{ok ? "✓" : ""}</span>
+            <div><b>{titulo}</b>{!ok && <small>{dica}</small>}</div>
+            <span className="sr">{ok ? "feito" : "pendente"}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
