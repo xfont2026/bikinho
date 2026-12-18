@@ -1,14 +1,17 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, dados } from "@/api";
 import { Passarinho } from "@/componentes/icones";
-import { Aviso, Botao, Campo, T, Tela } from "@/componentes/ui";
+import { Aviso, Botao, Campo, T } from "@/componentes/ui";
 import { useSessao } from "@/sessao";
-import { cor, fonte } from "@/tema";
+import { cor, fonte, raio } from "@/tema";
 
-/** Login por código no celular, sem senha. */
+/** Login por código no celular, sem senha. Fundo escuro com "Faz um Bikinho." e o formulário num cartão creme, como no portal. */
 export default function Entrar() {
   const { entrar } = useSessao();
+  const ins = useSafeAreaInsets();
   const [etapa, setEtapa] = useState<"telefone" | "codigo">("telefone");
   const [telefone, setTelefone] = useState("");
   const [codigo, setCodigo] = useState("");
@@ -44,20 +47,32 @@ export default function Entrar() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Tela>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: cor.fundoEscuro }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <StatusBar style="light" />
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: 20, paddingTop: ins.top + 20, paddingBottom: 40, gap: 16 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Passarinho tamanho={30} />
-          <T style={{ fontFamily: fonte.marca, fontSize: 24, letterSpacing: -0.5 }}>bikinho</T>
-        </View>
-
-        <View style={{ marginTop: 36, marginBottom: 20, gap: 14 }}>
-          <T style={{ fontFamily: fonte.titulo, fontSize: 42, lineHeight: 46, letterSpacing: -1 }}>
-            de bico em bico,{"\n"}<T style={{ fontFamily: fonte.titulo, color: cor.destaqueEscuro, fontSize: 44 }}>o bolso enche.</T>
+          <Passarinho tamanho={32} escuro />
+          <T style={{ fontFamily: fonte.marca, fontSize: 24, letterSpacing: -1, color: cor.textoClaro }}>
+            bikinho<T style={{ fontFamily: fonte.marca, fontSize: 24, color: cor.lima }}>.</T>
           </T>
-          <T style={{ color: cor.tinta2 }}>Pequenos serviços no seu bairro. Quem precisa publica, quem mora perto faz, e o pagamento é por Pix, dentro do app.</T>
         </View>
 
+        <View style={{ marginTop: 28, marginBottom: 8, gap: 12 }}>
+          <T style={{ fontFamily: fonte.forte, fontSize: 12, letterSpacing: 1.6, color: cor.lima }}>A PLATAFORMA DE SERVIÇOS DO SEU BAIRRO</T>
+          <T style={{ fontFamily: fonte.titulo, fontSize: 60, lineHeight: 58, letterSpacing: -3, color: cor.textoClaro }}>
+            Faz um{"\n"}<T style={{ fontFamily: fonte.titulo, fontSize: 60, lineHeight: 58, color: cor.lima }}>Bikinho</T>
+            <T style={{ fontFamily: fonte.titulo, fontSize: 60, lineHeight: 58, color: cor.coral }}>.</T>
+          </T>
+          <T style={{ fontFamily: fonte.botao, fontSize: 17, color: cor.textoClaro }}>De bico em bico, o bolso enche.</T>
+          <T style={{ color: "rgba(248,247,241,0.7)" }}>Pequenos serviços no seu bairro. Quem precisa publica, quem mora perto faz, e o pagamento é por Pix, dentro do app.</T>
+        </View>
+
+        <View style={{ backgroundColor: cor.papel, borderRadius: raio.cartao + 8, padding: 20, gap: 14 }}>
+          <View style={{ gap: 2 }}>
+            <T style={{ fontFamily: fonte.forte, fontSize: 11, letterSpacing: 1.6, color: cor.destaque }}>ENTRE NO MOVIMENTO</T>
+            <T v="h2">Seu próximo bico começa aqui.</T>
+          </View>
         {etapa === "telefone" ? (
           <View style={{ gap: 14 }}>
             <Aviso erro={erro} />
@@ -81,7 +96,8 @@ export default function Entrar() {
             </View>
           </View>
         )}
-      </Tela>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }

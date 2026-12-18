@@ -171,7 +171,7 @@ export function BicoContratante({ bico }: { bico: Bico }) {
           {[1, 2, 3, 4, 5].map((n) => (
             <Pressable key={n} onPress={() => setNota(n)} hitSlop={6} accessibilityRole="radio" accessibilityState={{ checked: nota === n }}
               accessibilityLabel={`${n} de 5`}>
-              <Text style={{ fontSize: 34, color: n <= nota ? cor.destaque : cor.linha }}>★</Text>
+              <Text style={{ fontSize: 34, color: n <= nota ? "#f2b400" : cor.linha }}>★</Text>
             </Pressable>
           ))}
         </View>

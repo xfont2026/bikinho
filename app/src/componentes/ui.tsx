@@ -37,13 +37,13 @@ export function Cartao({ children, style }: { children: ReactNode; style?: Style
 }
 
 /* ---------- botões ---------- */
-/** acao = tangerina (principal), tinta = escuro, azul = andamento, contorno, perigo = texto vermelho. */
-type TipoBotao = "acao" | "tinta" | "azul" | "contorno" | "perigo";
+/** acao = azul elétrico (principal), lima = limão (sobre fundo escuro), tinta = escuro, azul = andamento, contorno, perigo = texto vermelho. */
+type TipoBotao = "acao" | "lima" | "tinta" | "azul" | "contorno" | "perigo";
 export function Botao({ titulo, tipo = "acao", carregando, pequeno, style, disabled, ...p }:
   PressableProps & { titulo: string; tipo?: TipoBotao; carregando?: boolean; pequeno?: boolean; style?: StyleProp<ViewStyle> }) {
-  const fundo = { acao: cor.destaque, tinta: cor.tinta, azul: cor.azul, contorno: "transparent", perigo: "transparent" }[tipo];
-  // tangerina sempre com texto em tinta escura (contraste), como no portal
-  const texto = tipo === "acao" || tipo === "contorno" ? cor.tinta : tipo === "perigo" ? cor.perigo : "#fff";
+  const fundo = { acao: cor.destaque, lima: cor.lima, tinta: cor.tinta, azul: cor.azul, contorno: "transparent", perigo: "transparent" }[tipo];
+  // limão sempre com texto em tinta escura (contraste); azul e tinta com texto claro, como no portal
+  const texto = tipo === "lima" || tipo === "contorno" ? cor.tinta : tipo === "perigo" ? cor.perigo : "#fff";
   const off = disabled || carregando;
   return (
     <Pressable accessibilityRole="button" disabled={off} {...p}
@@ -61,7 +61,7 @@ export function Chip({ titulo, ativo, onPress, disabled }: { titulo: string; ati
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: ativo }} onPress={onPress} disabled={disabled}
       style={[s.chip, ativo && { backgroundColor: cor.suaveLaranja, borderColor: cor.suaveLaranja }]}>
-      <Text style={[s.chipTexto, ativo && { color: cor.destaqueEscuro, fontFamily: fonte.forte }]}>{titulo}</Text>
+      <Text style={[s.chipTexto, ativo && { color: cor.lilasTexto, fontFamily: fonte.forte }]}>{titulo}</Text>
     </Pressable>
   );
 }
@@ -114,7 +114,7 @@ export function Picote() {
   );
 }
 
-/** Número de destaque (indicador). "destaque" = fundo pêssego e número em tangerina escura. */
+/** Número de destaque (indicador). "destaque" = fundo lilás e número em azul. */
 export function Indicador({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
   return (
     <View style={[s.indicador, destaque ? { backgroundColor: cor.suaveLaranja, borderColor: "transparent", elevation: 0, shadowOpacity: 0 } : null]}>
@@ -138,7 +138,7 @@ export function Vazio({ children, acao }: { children: ReactNode; acao?: ReactNod
 }
 
 const s = StyleSheet.create({
-  titulo: { fontFamily: fonte.titulo, fontSize: 28, lineHeight: 32, letterSpacing: -0.3, color: cor.tinta },
+  titulo: { fontFamily: fonte.titulo, fontSize: 28, lineHeight: 32, letterSpacing: -1, color: cor.tinta },
   h2: { fontFamily: fonte.titulo, fontSize: 20, lineHeight: 24, color: cor.tinta },
   h3: { fontFamily: fonte.tituloLeve, fontSize: 17, lineHeight: 22, color: cor.tinta },
   corpo: { fontFamily: fonte.texto, fontSize: 16, lineHeight: 23, color: cor.tinta },
@@ -151,7 +151,7 @@ const s = StyleSheet.create({
   furo: { position: "absolute", width: 20, height: 20, borderRadius: 10, backgroundColor: cor.papel },
   botao: { minHeight: 48, borderRadius: raio.controle, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
   botaoPequeno: { minHeight: 40, paddingHorizontal: 14 },
-  botaoTexto: { fontFamily: fonte.forte, fontSize: 16 },
+  botaoTexto: { fontFamily: fonte.botao, fontSize: 16 },
   chip: { minHeight: 38, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: cor.linha, backgroundColor: cor.superficie, justifyContent: "center" },
   chipTexto: { fontFamily: fonte.medio, fontSize: 14, color: cor.suave },
   input: {

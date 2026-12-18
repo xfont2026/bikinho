@@ -1,8 +1,9 @@
-import { Archivo_700Bold } from "@expo-google-fonts/archivo/700Bold";
 import { Archivo_800ExtraBold } from "@expo-google-fonts/archivo/800ExtraBold";
-import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
-import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
-import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
+import { Archivo_900Black } from "@expo-google-fonts/archivo/900Black";
+import { Manrope_400Regular } from "@expo-google-fonts/manrope/400Regular";
+import { Manrope_500Medium } from "@expo-google-fonts/manrope/500Medium";
+import { Manrope_700Bold } from "@expo-google-fonts/manrope/700Bold";
+import { Manrope_800ExtraBold } from "@expo-google-fonts/manrope/800ExtraBold";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -18,7 +19,7 @@ SplashScreen.preventAutoHideAsync();
 
 export default function Raiz() {
   const [fontes, erroFontes] = useFonts({
-    Archivo_700Bold, Archivo_800ExtraBold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold,
+    Archivo_800ExtraBold, Archivo_900Black, Manrope_400Regular, Manrope_500Medium, Manrope_700Bold, Manrope_800ExtraBold,
   });
   const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000 } } }));
   if (!fontes && !erroFontes) return null;

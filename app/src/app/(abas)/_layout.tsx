@@ -18,7 +18,7 @@ export default function Abas() {
       tabBarInactiveTintColor: cor.suave,
       tabBarStyle: { backgroundColor: cor.superficie, borderTopColor: cor.linha },
       tabBarLabelStyle: { fontFamily: fonte.medio, fontSize: 12 },
-      tabBarBadgeStyle: { backgroundColor: cor.destaque, color: cor.tinta, fontFamily: fonte.forte, fontSize: 11 },
+      tabBarBadgeStyle: { backgroundColor: cor.lima, color: cor.tinta, fontFamily: fonte.forte, fontSize: 11 },
       sceneStyle: { backgroundColor: cor.papel },
     }}>
       <Tabs.Screen name="index" options={{ title: "Bicos perto", tabBarIcon: ({ color }) => <IconeAba nome="perto" color={color} /> }} />
