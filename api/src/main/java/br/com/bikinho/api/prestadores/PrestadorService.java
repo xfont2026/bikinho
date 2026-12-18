@@ -1,6 +1,7 @@
 package br.com.bikinho.api.prestadores;
 
 import br.com.bikinho.api.catalogo.CatalogoService;
+import br.com.bikinho.api.comum.ApiException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -38,6 +39,36 @@ public class PrestadorService {
             jdbc.sql("INSERT INTO prestador_habilidade (usuario_id, categoria_id) VALUES (?, ?)").param(prestador).param(c).update();
         }
         return habilidades(prestador);
+    }
+
+    /** Máximo de profissões por prestador: o bastante para quem faz de tudo, sem virar lista de tudo. */
+    public static final int MAX_PROFISSOES = 15;
+
+    /**
+     * Troca as profissões do prestador. As habilidades (categorias) passam a ser exatamente as categorias dessas
+     * profissões, porque é por elas que o raio, o filtro "só minhas habilidades" e o aviso de bico novo funcionam.
+     * Lista vazia não apaga as habilidades: quem ainda usa só categorias (versões antigas do app) não perde nada.
+     */
+    @Transactional
+    public List<String> definirProfissoes(UUID prestador, Set<String> ids) {
+        if (ids.size() > MAX_PROFISSOES) {
+            throw ApiException.invalido("profissoes_demais", "Escolha até " + MAX_PROFISSOES + " profissões.");
+        }
+        var escolhidas = ids.stream().map(catalogo::profissaoAtiva).toList();
+        jdbc.sql("DELETE FROM prestador_profissao WHERE usuario_id = ?").param(prestador).update();
+        for (var p : escolhidas) {
+            jdbc.sql("INSERT INTO prestador_profissao (usuario_id, profissao_id) VALUES (?, ?)").param(prestador).param(p.getId()).update();
+        }
+        if (!escolhidas.isEmpty()) {
+            definirHabilidades(prestador, new java.util.TreeSet<>(escolhidas.stream().map(p -> p.getCategoriaId()).toList()));
+        }
+        return profissoes(prestador);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> profissoes(UUID prestador) {
+        return jdbc.sql("SELECT profissao_id FROM prestador_profissao WHERE usuario_id = ? ORDER BY profissao_id")
+                .param(prestador).query(String.class).list();
     }
 
     @Transactional(readOnly = true)

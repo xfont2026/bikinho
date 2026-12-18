@@ -1,16 +1,15 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { api, dados } from "@/api";
 import { AjustePush } from "@/componentes/AvisosPush";
 import { CampoLocalizacao, useLocalizacao } from "@/componentes/Localizacao";
 import { CartaoPrivacidade } from "@/componentes/Privacidade";
 import { Recebimento } from "@/componentes/Recebimento";
 import { useToast } from "@/componentes/Toast";
-import { Aviso, Botao, Cartao, Carregando, Chip, T, Tela } from "@/componentes/ui";
+import { EscolhaProfissoes } from "@/componentes/Profissoes";
+import { Aviso, Botao, Cartao, Carregando, T, Tela } from "@/componentes/ui";
 import { telefone } from "@/formato";
-import { useCategorias, usePerfilPrestador, useSalvarArea } from "@/prestador";
+import { usePerfilPrestador, useSalvarArea, useSalvarProfissoes } from "@/prestador";
 import { useSessao } from "@/sessao";
 import { cor, fonte } from "@/tema";
 
@@ -20,9 +19,7 @@ export default function Perfil() {
   const { me, sair } = useSessao();
   const toast = useToast();
   const router = useRouter();
-  const qc = useQueryClient();
   const perfil = usePerfilPrestador();
-  const categorias = useCategorias();
   const salvarArea = useSalvarArea();
 
   const loc = useLocalizacao();
@@ -38,10 +35,7 @@ export default function Perfil() {
     }
   }, [area, setLocal]);
 
-  const habilidades = useMutation({
-    mutationFn: (cats: string[]) => dados(api.PUT("/api/v1/prestadores/me/habilidades", { body: { categorias: cats } })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["prestador"] }),
-  });
+  const profissoes = useSalvarProfissoes();
 
   function salvar() {
     const { ponto, bairro, cidade } = loc.local;
@@ -53,7 +47,9 @@ export default function Perfil() {
   }
 
   if (perfil.isLoading) return <Tela><Carregando /></Tela>;
-  const minhas = perfil.data?.habilidades ?? [];
+  const minhas = perfil.data?.profissoes ?? [];
+  // quem marcou só categorias antes das profissões continua recebendo bicos; o aviso pede para escolher as profissões
+  const soCategorias = minhas.length === 0 && (perfil.data?.habilidades?.length ?? 0) > 0;
   const rep = perfil.data?.reputacao;
 
   return (
@@ -92,17 +88,10 @@ export default function Perfil() {
 
       <Cartao style={{ gap: 12 }}>
         <T v="h2">O que você faz</T>
-        <T v="sub" style={{ fontSize: 14 }}>Toque para ligar ou desligar. Usado no filtro “Minhas habilidades”.</T>
-        <Aviso erro={habilidades.error} />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {categorias.data?.map((c) => {
-            const on = minhas.includes(c.id!);
-            return (
-              <Chip key={c.id} titulo={c.nome!} ativo={on} disabled={habilidades.isPending}
-                onPress={() => habilidades.mutate(on ? minhas.filter((x) => x !== c.id) : [...minhas, c.id!])} />
-            );
-          })}
-        </View>
+        <T v="sub" style={{ fontSize: 14 }}>Marque as profissões em que você tem prática. Elas definem o filtro “Minhas habilidades” e os avisos de bico novo.</T>
+        {soCategorias && <Aviso tipo="info">Você tinha marcado tipos de serviço. Agora escolha suas profissões para receber os bicos certos.</Aviso>}
+        <Aviso erro={profissoes.error} />
+        <EscolhaProfissoes selecionadas={minhas} onChange={(ids) => profissoes.mutate(ids)} />
       </Cartao>
 
       <AjustePush />

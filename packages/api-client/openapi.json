@@ -17,6 +17,39 @@
         }
     ],
     "paths": {
+        "/api/v1/prestadores/me/profissoes": {
+            "put": {
+                "tags": [
+                    "prestador-controller"
+                ],
+                "operationId": "profissoes",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoProfissoes"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/prestadores/me/habilidades": {
             "put": {
                 "tags": [
@@ -262,6 +295,46 @@
                             "*/*": {
                                 "schema": {
                                     "$ref": "#/components/schemas/TaxaDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/profissoes/{id}": {
+            "put": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "atualizarProfissao",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoProfissao"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProfissaoAdminDto"
                                 }
                             }
                         }
@@ -988,6 +1061,57 @@
                 }
             }
         },
+        "/api/v1/admin/profissoes": {
+            "get": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "profissoes_1",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ProfissaoAdminDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "admin-controller"
+                ],
+                "operationId": "criarProfissao",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoProfissao"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProfissaoAdminDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/categorias": {
             "get": {
                 "tags": [
@@ -1093,6 +1217,29 @@
                 "responses": {
                     "200": {
                         "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/profissoes": {
+            "get": {
+                "tags": [
+                    "catalogo-controller"
+                ],
+                "operationId": "profissoes_2",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Grupo"
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1532,6 +1679,21 @@
     },
     "components": {
         "schemas": {
+            "PedidoProfissoes": {
+                "type": "object",
+                "properties": {
+                    "profissoes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "profissoes"
+                ]
+            },
             "PedidoHabilidades": {
                 "type": "object",
                 "properties": {
@@ -1734,6 +1896,62 @@
                     }
                 }
             },
+            "PedidoProfissao": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "pattern": "[a-z0-9-]{2,60}"
+                    },
+                    "nome": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "minLength": 0
+                    },
+                    "categoriaId": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "ordem": {
+                        "type": "integer",
+                        "format": "int32",
+                        "maximum": 9999,
+                        "minimum": 0
+                    },
+                    "ativa": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "categoriaId",
+                    "nome"
+                ]
+            },
+            "ProfissaoAdminDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "categoriaId": {
+                        "type": "string"
+                    },
+                    "ordem": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "ativa": {
+                        "type": "boolean"
+                    },
+                    "prestadores": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                }
+            },
             "PedidoCategoria": {
                 "type": "object",
                 "properties": {
@@ -1768,6 +1986,17 @@
                     },
                     "ativa": {
                         "type": "boolean"
+                    },
+                    "grupo": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "minLength": 0
+                    },
+                    "ordem": {
+                        "type": "integer",
+                        "format": "int32",
+                        "maximum": 9999,
+                        "minimum": 0
                     }
                 },
                 "required": [
@@ -1799,6 +2028,13 @@
                     },
                     "ativa": {
                         "type": "boolean"
+                    },
+                    "grupo": {
+                        "type": "string"
+                    },
+                    "ordem": {
+                        "type": "integer",
+                        "format": "int32"
                     }
                 }
             },
@@ -2005,6 +2241,11 @@
                         "type": "string",
                         "maxLength": 160,
                         "minLength": 0
+                    },
+                    "profissaoId": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "minLength": 0
                     }
                 },
                 "required": [
@@ -2034,6 +2275,9 @@
                     },
                     "categoria": {
                         "$ref": "#/components/schemas/CategoriaResumo"
+                    },
+                    "profissao": {
+                        "$ref": "#/components/schemas/ProfissaoResumo"
                     },
                     "quantidade": {
                         "type": "number"
@@ -2174,6 +2418,17 @@
                         "type": "string"
                     },
                     "telefone": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ProfissaoResumo": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "nome": {
                         "type": "string"
                     }
                 }
@@ -2365,6 +2620,34 @@
                     "decisao"
                 ]
             },
+            "Grupo": {
+                "type": "object",
+                "properties": {
+                    "nome": {
+                        "type": "string"
+                    },
+                    "profissoes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProfissaoCatalogo"
+                        }
+                    }
+                }
+            },
+            "ProfissaoCatalogo": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "categoriaId": {
+                        "type": "string"
+                    }
+                }
+            },
             "PerfilPrestadorDto": {
                 "type": "object",
                 "properties": {
@@ -2372,6 +2655,12 @@
                         "$ref": "#/components/schemas/AreaDto"
                     },
                     "habilidades": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "profissoes": {
                         "type": "array",
                         "items": {
                             "type": "string"
@@ -2482,6 +2771,9 @@
                         "format": "int64"
                     },
                     "exemplos": {
+                        "type": "string"
+                    },
+                    "grupo": {
                         "type": "string"
                     }
                 }

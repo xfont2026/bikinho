@@ -17,6 +17,11 @@ const TRACOS: Record<string, string> = {
   eventos: "M5 21l3-12 8 8zM14 4l1 3M19 5l-2 2M20 10l-3 1M11 3v2",
   recados: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
   outros: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v4l3 2",
+  "foto-video": "M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  transporte: "M5 16l1.5-6h11L19 16M4 16h16v3H4zM7 19v2M17 19v2M8 13h.01M16 13h.01",
+  digital: "M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14",
+  costura: "M6 3l12 18M18 3 6 21M4 8a2 2 0 1 0 4 0 2 2 0 0 0-4 0M16 8a2 2 0 1 0 4 0 2 2 0 0 0-4 0",
+  apoio: "M4 8h16v12H4zM9 8V5h6v3M4 13h16",
 };
 
 export function IconeCategoria({ id }: { id?: string }) {

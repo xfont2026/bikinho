@@ -44,7 +44,81 @@ class FluxoBicoTests {
                          refresh_token, otp_codigo, taxa, usuario CASCADE
                 """).update();
         jdbc.sql("INSERT INTO taxa (comissao_prestador_pct, taxa_contratante_pct) VALUES (12, 5)").update();
+        jdbc.sql("DELETE FROM profissao WHERE id LIKE 'teste-%'").update();
         push.enviados.clear();
+    }
+
+    @Test
+    void profissoesDoCatalogoDoPrestadorEDoBico() throws Exception {
+        String forn = cadastrar("11988881021", "FORNECEDOR", "Casa da Ana");
+        String joao = cadastrar("11966665567", "PRESTADOR", "João Pereira");
+        String admin = entrar("11900000000").accessToken;
+        definirArea(joao, SAUDE, 8);
+
+        // catálogo público em 8 grupos, na ordem da lista, com as 68 profissões iniciais
+        mvc.perform(get("/api/v1/profissoes")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(8))
+                .andExpect(jsonPath("$[0].nome").value("Construção e manutenção"))
+                .andExpect(jsonPath("$[0].profissoes[0].id").value("pedreiro"))
+                .andExpect(jsonPath("$[0].profissoes[0].categoriaId").value("obras"))
+                .andExpect(jsonPath("$[7].nome").value("Educação e outros serviços"))
+                .andExpect(jsonPath("$[*].profissoes[*]", org.hamcrest.Matchers.hasSize(68)));
+
+        // várias profissões; as habilidades (categorias) passam a ser as delas
+        mvc.perform(com(joao, put("/api/v1/prestadores/me/profissoes")).content("{\"profissoes\":[\"eletricista\",\"encanador\",\"diarista\"]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3));
+        mvc.perform(com(joao, get("/api/v1/prestadores/me")))
+                .andExpect(jsonPath("$.profissoes", org.hamcrest.Matchers.containsInAnyOrder("eletricista", "encanador", "diarista")))
+                .andExpect(jsonPath("$.habilidades", org.hamcrest.Matchers.contains("eletrica", "hidraulica", "limpeza")));
+        mvc.perform(com(joao, put("/api/v1/prestadores/me/profissoes")).content("{\"profissoes\":[\"astronauta\"]}"))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.codigo").value("profissao_invalida"));
+        String dezesseis = jdbc.sql("SELECT string_agg('\"' || id || '\"', ',') FROM (SELECT id FROM profissao ORDER BY id LIMIT 16) p")
+                .query(String.class).single();
+        mvc.perform(com(joao, put("/api/v1/prestadores/me/profissoes")).content("{\"profissoes\":[" + dezesseis + "]}"))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.codigo").value("profissoes_demais"));
+        // a tentativa recusada não mexeu no que estava salvo
+        mvc.perform(com(joao, get("/api/v1/prestadores/me"))).andExpect(jsonPath("$.profissoes.length()").value(3));
+
+        // bico com profissão: precisa ser da mesma categoria e aparece para quem tem a habilidade
+        String eletrica = novoBico().replace("\"categoriaId\":\"mudanca\"", "\"categoriaId\":\"eletrica\",\"profissaoId\":\"eletricista\"");
+        mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico().replace("\"categoriaId\":\"mudanca\"",
+                        "\"categoriaId\":\"mudanca\",\"profissaoId\":\"eletricista\"")))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.codigo").value("profissao_fora_da_categoria"));
+        mvc.perform(com(forn, post("/api/v1/bicos")).content(eletrica))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.categoria.id").value("eletrica"))
+                .andExpect(jsonPath("$.profissao.nome").value("Eletricista"));
+        mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.profissao").doesNotExist());
+        mvc.perform(com(joao, get("/api/v1/bicos/proximos").param("somenteHabilidades", "true")))
+                .andExpect(jsonPath("$.itens.length()").value(1))
+                .andExpect(jsonPath("$.itens[0].profissao.id").value("eletricista"));
+
+        // admin cria e desativa profissões sem mexer no código; só admin
+        String nova = "{\"id\":\"teste-podador\",\"nome\":\"Podador de árvores\",\"categoriaId\":\"jardim\",\"ordem\":7}";
+        mvc.perform(com(joao, post("/api/v1/admin/profissoes")).content(nova)).andExpect(status().isForbidden());
+        mvc.perform(com(admin, post("/api/v1/admin/profissoes")).content(nova))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.ativa").value(true));
+        mvc.perform(com(admin, post("/api/v1/admin/profissoes")).content(nova)).andExpect(status().isConflict());
+        mvc.perform(com(admin, post("/api/v1/admin/profissoes")).content(nova.replace("teste-podador", "teste-x").replace("jardim", "nao-existe")))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/v1/profissoes"))
+                .andExpect(jsonPath("$[*].profissoes[?(@.id == 'teste-podador')].nome").value("Podador de árvores"));
+        mvc.perform(com(joao, put("/api/v1/prestadores/me/profissoes")).content("{\"profissoes\":[\"eletricista\",\"teste-podador\"]}"))
+                .andExpect(status().isOk());
+        mvc.perform(com(admin, get("/api/v1/admin/profissoes")))
+                .andExpect(jsonPath("$[?(@.id == 'teste-podador')].prestadores").value(1));
+        mvc.perform(com(admin, put("/api/v1/admin/profissoes/teste-podador"))
+                        .content(nova.replace("}", ",\"ativa\":false}")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ativa").value(false));
+        mvc.perform(get("/api/v1/profissoes"))
+                .andExpect(jsonPath("$[*].profissoes[?(@.id == 'teste-podador')]").isEmpty());
+        mvc.perform(com(joao, put("/api/v1/prestadores/me/profissoes")).content("{\"profissoes\":[\"teste-podador\"]}"))
+                .andExpect(status().isUnprocessableEntity());
+
+        // categoria ganha grupo pelo admin e o catálogo público acompanha
+        mvc.perform(com(admin, get("/api/v1/admin/categorias")))
+                .andExpect(jsonPath("$[?(@.id == 'eletrica')].grupo").value("Construção e manutenção"));
     }
 
     @Test
@@ -61,8 +135,8 @@ class FluxoBicoTests {
 
         // catálogo e estimativa são públicos; tudo por hora: R$ 50/h × 3 h = R$ 150
         mvc.perform(get("/api/v1/categorias")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(17))
-                .andExpect(jsonPath("$[16].id").value("outros"))       // "Outros serviços" sempre por último
+                .andExpect(jsonPath("$.length()").value(22))
+                .andExpect(jsonPath("$[21].id").value("outros"))       // "Outros serviços" sempre por último
                 .andExpect(jsonPath("$[*].unidade").value(org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.is("hora"))));
         mvc.perform(json(post("/api/v1/estimativas")).content("{\"categoriaId\":\"mudanca\",\"quantidade\":3,\"ajustePct\":0}"))
                 .andExpect(status().isOk())

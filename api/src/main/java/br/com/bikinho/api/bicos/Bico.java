@@ -21,6 +21,8 @@ public class Bico {
     private UUID fornecedorId;
     private UUID prestadorId;
     private String categoriaId;
+    /** Opcional: o que exatamente o contratante procura (ex.: eletricista dentro de "Elétrica"). */
+    private String profissaoId;
     private String titulo;
     private String descricao;
     private BigDecimal quantidade;
@@ -47,10 +49,11 @@ public class Bico {
 
     Bico(UUID fornecedorId, String categoriaId, String titulo, String descricao, BigDecimal quantidade, int ajustePct,
          long valorCentavos, BigDecimal comissaoPrestadorPct, BigDecimal taxaContratantePct,
-         double lat, double lng, String cep, String bairro, String cidade, String endereco, LocalDate data) {
+         double lat, double lng, String cep, String bairro, String cidade, String endereco, LocalDate data, String profissaoId) {
         this.id = UUID.randomUUID();
         this.fornecedorId = fornecedorId;
         this.categoriaId = categoriaId;
+        this.profissaoId = profissaoId;
         this.titulo = titulo;
         this.descricao = descricao;
         this.quantidade = quantidade;
@@ -95,6 +98,7 @@ public class Bico {
     public UUID getFornecedorId() { return fornecedorId; }
     public UUID getPrestadorId() { return prestadorId; }
     public String getCategoriaId() { return categoriaId; }
+    public String getProfissaoId() { return profissaoId; }
     public String getTitulo() { return titulo; }
     public String getDescricao() { return descricao; }
     public BigDecimal getQuantidade() { return quantidade; }

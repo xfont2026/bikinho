@@ -54,17 +54,28 @@ public class BicoService {
     }
 
     public record NovoBico(String categoriaId, String titulo, String descricao, BigDecimal quantidade, int ajustePct,
-                           LocalDate data, double lat, double lng, String cep, String bairro, String cidade, String endereco) {}
+                           LocalDate data, double lat, double lng, String cep, String bairro, String cidade, String endereco,
+                           String profissaoId) {
+
+        public NovoBico(String categoriaId, String titulo, String descricao, BigDecimal quantidade, int ajustePct,
+                        LocalDate data, double lat, double lng, String cep, String bairro, String cidade, String endereco) {
+            this(categoriaId, titulo, descricao, quantidade, ajustePct, data, lat, lng, cep, bairro, cidade, endereco, null);
+        }
+    }
 
     @Transactional
     public Bico criar(UUID fornecedor, NovoBico n) {
         if (n.data().isBefore(LocalDate.now(FUSO))) {
             throw ApiException.invalido("data_no_passado", "A data desejada não pode estar no passado.");
         }
+        String profissao = n.profissaoId() == null || n.profissaoId().isBlank() ? null : n.profissaoId();
+        if (profissao != null && !catalogo.profissaoAtiva(profissao).getCategoriaId().equals(n.categoriaId())) {
+            throw ApiException.invalido("profissao_fora_da_categoria", "A profissão escolhida não pertence a essa categoria.");
+        }
         var est = catalogo.estimar(n.categoriaId(), n.quantidade(), n.ajustePct());
         Bico b = bicos.save(new Bico(fornecedor, n.categoriaId(), n.titulo().trim(), n.descricao(), n.quantidade(), n.ajustePct(),
                 est.valorCentavos(), est.comissaoPrestadorPct(), est.taxaContratantePct(),
-                n.lat(), n.lng(), n.cep(), n.bairro(), n.cidade(), n.endereco(), n.data()));
+                n.lat(), n.lng(), n.cep(), n.bairro(), n.cidade(), n.endereco(), n.data(), profissao));
         registrar(b, null, StatusBico.ABERTO, fornecedor);
         return b;
     }

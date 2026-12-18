@@ -22,10 +22,11 @@ class CatalogoController {
         this.catalogo = catalogo;
     }
 
-    record CategoriaDto(String id, String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos, String exemplos) {
+    record CategoriaDto(String id, String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos, String exemplos,
+                        String grupo) {
         static CategoriaDto de(Categoria c) {
             return new CategoriaDto(c.getId(), c.getNome(), c.getUnidade(), c.getPrecoUnidadeCentavos(), c.getMinimoCentavos(),
-                    c.getExemplos());
+                    c.getExemplos(), c.getGrupo());
         }
     }
 
@@ -35,6 +36,12 @@ class CatalogoController {
     @GetMapping("/categorias")
     List<CategoriaDto> categorias() {
         return catalogo.ativas().stream().map(CategoriaDto::de).toList();
+    }
+
+    /** Público, como /categorias: o catálogo de profissões aparece antes do login. */
+    @GetMapping("/profissoes")
+    List<CatalogoService.Grupo> profissoes() {
+        return catalogo.grupos();
     }
 
     @PostMapping("/estimativas")

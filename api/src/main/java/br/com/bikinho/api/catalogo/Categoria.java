@@ -17,12 +17,20 @@ public class Categoria {
     private boolean ativa = true;
     private String exemplos;
     private int ordem = 100;
+    /** Título que junta categorias na tela, ex.: "Construção e manutenção". */
+    private String grupo = "Outros serviços";
 
     protected Categoria() {}
 
     public Categoria(String id, String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos, String exemplos) {
         this.id = id;
         atualizar(nome, unidade, precoUnidadeCentavos, minimoCentavos, exemplos, true);
+    }
+
+    /** Grupo e ordem são opcionais: nulos mantêm o que já está gravado. */
+    public void organizar(String grupo, Integer ordem) {
+        if (grupo != null && !grupo.isBlank()) this.grupo = grupo.trim();
+        if (ordem != null) this.ordem = ordem;
     }
 
     public void atualizar(String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos, String exemplos, boolean ativa) {
@@ -42,4 +50,5 @@ public class Categoria {
     public boolean isAtiva() { return ativa; }
     public String getExemplos() { return exemplos; }
     public int getOrdem() { return ordem; }
+    public String getGrupo() { return grupo; }
 }

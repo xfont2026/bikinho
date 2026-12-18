@@ -91,7 +91,7 @@ export function BicoContratante({ bico }: { bico: Bico }) {
       <View style={{ padding: 16, gap: 10 }}>
         <View style={{ gap: 6 }}>
           <T v="h3">{bico.titulo}</T>
-          <T v="pequeno">{bico.categoria?.nome} · {String(qtd).replace(".", ",")} {plural(bico.categoria?.unidade ?? "", qtd)}</T>
+          <T v="pequeno">{bico.profissao?.nome ?? bico.categoria?.nome} · {String(qtd).replace(".", ",")} {plural(bico.categoria?.unidade ?? "", qtd)}</T>
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
           <Status s={bico.status} />

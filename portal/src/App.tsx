@@ -4,6 +4,7 @@ import { Carregando } from "./componentes/Estado";
 import { Moldura } from "./componentes/Moldura";
 import { AdminBicos } from "./paginas/AdminBicos";
 import { AdminPainel } from "./paginas/AdminPainel";
+import { AdminProfissoes } from "./paginas/AdminProfissoes";
 import { AdminTaxas } from "./paginas/AdminTaxas";
 import { AdminUsuarios } from "./paginas/AdminUsuarios";
 import { BicosPerto } from "./paginas/BicosPerto";
@@ -47,6 +48,7 @@ export function App() {
           <Route path="/admin" element={<AdminPainel />} />
           <Route path="/admin/bicos" element={<AdminBicos />} />
           <Route path="/admin/taxas" element={<AdminTaxas />} />
+          <Route path="/admin/profissoes" element={<AdminProfissoes />} />
           <Route path="/admin/usuarios" element={<AdminUsuarios />} />
         </>}
         <Route path="*" element={<Navigate to={INICIO[tipo]} replace />} />
