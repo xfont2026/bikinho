@@ -1,0 +1,14 @@
+# Só o necessário para o build do portal. A lista é do que entra, para nenhum arquivo solto
+# da raiz (credenciais, instaladores) ir parar na imagem.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!app/package.json
+!packages/api-client
+!portal
+!infra/prod/Caddyfile
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.env*

@@ -13,7 +13,7 @@ Marketplace de bicos de bairro: o fornecedor publica, o prestador do raio aceita
 | `packages/api-client/` | `openapi.json` + cliente tipado (openapi-fetch) usado pelo portal e pelo app | Contrato v1 |
 | `portal/` | React + TypeScript (Vite), visual sóbrio com o passarinho | Fornecedor, prestador e admin prontos |
 | `app/` | React Native + Expo (SDK 58, expo-router), mesmo visual do portal (tema claro) | Prestador (bicos perto, trabalhos, perfil) e contratante (meus bicos, publicar, conta) |
-| `infra/` | Docker Compose local | Pronto |
+| `infra/` | Docker Compose local; `infra/prod/` para o servidor (Caddy + HTTPS) | Pronto |
 
 ## Rodar localmente
 
@@ -87,6 +87,26 @@ docker run --rm -v "$PWD/api":/w -v bikinho-m2:/root/.m2 -v /var/run/docker.sock
   --add-host=host.docker.internal:host-gateway -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
   -w /w maven:3.9-eclipse-temurin-21 ./mvnw test
 ```
+
+## Produção (infra/prod)
+
+Um domínio só: o Caddy serve o portal e encaminha `/api` e `/actuator/health` para a API, com HTTPS automático
+(Let's Encrypt) e `www.` redirecionando para o domínio. Banco e API não publicam portas.
+
+1. DNS: registros A de `BIKINHO_DOMINIO` e de `www.` apontando para o servidor. Firewall: 80 e 443 abertas, 22 só
+   para quem administra.
+2. No servidor, em `infra/prod`: `cp .env.example .env`, preencha (o compose recusa subir sem os segredos) e
+   `docker compose up -d --build`.
+3. No Mercado Pago, cadastre exatamente `https://DOMINIO/api/v1/pagamentos/conexao/retorno` (OAuth) e
+   `https://DOMINIO/api/v1/webhooks/pagamentos/mercadopago` (webhook, evento Pagamentos).
+
+- O Caddy reescreve o `X-Forwarded-For` com o IP de quem conectou; o limite por IP da API depende disso.
+- O compose fixa `BIKINHO_COOKIE_SECURE=true`, a documentação da API desligada e o código de login fora da tela;
+  provedores de produção por padrão (Twilio, Expo, Mercado Pago em `retencao`).
+- O build do portal usa a raiz do repositório como contexto, filtrada por `portal.Dockerfile.dockerignore` (lista do
+  que entra).
+- Para testar na própria máquina: `BIKINHO_DOMINIO=localhost` no `.env` (certificado local do Caddy) e
+  `docker compose -p bikinho-prod-teste up -d --build`; o nome do projeto separa os volumes dos de dev.
 
 ## Pagamentos (Mercado Pago)
 
