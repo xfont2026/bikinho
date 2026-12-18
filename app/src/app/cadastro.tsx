@@ -71,7 +71,7 @@ export default function Cadastro() {
               width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, marginTop: 1, alignItems: "center", justifyContent: "center",
               borderColor: aceite ? cor.destaque : cor.linhaForte, backgroundColor: aceite ? cor.destaque : cor.superficie,
             }}>
-              {aceite && <T style={{ color: cor.tinta, fontSize: 14, lineHeight: 16 }}>✓</T>}
+              {aceite && <T style={{ color: "#fff", fontSize: 14, lineHeight: 16 }}>✓</T>}
             </View>
             <T style={{ flex: 1, fontSize: 14, color: cor.tinta2 }}>
               Li e aceito os{" "}
