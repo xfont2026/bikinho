@@ -399,6 +399,49 @@ dialog .acoes { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: 
 .inicio-rodape nav { display: flex; gap: 16px; font-size: 14px; }
 .inicio-rodape small { font-size: 12px; color: var(--mute); }
 
+.ajuda-contato { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 20px; font-size: 14px; color: var(--mute); }
+.ajuda-contato .ic { color: var(--pri); }
+.ajuda-contato a { font-weight: 700; color: var(--pri); }
+
+.taxas { scroll-margin-top: 96px; background: var(--card); padding: clamp(80px, 8vw, 96px) 0; }
+.taxas-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: clamp(32px, 5vw, 64px); align-items: center; }
+.taxas h2 { margin-top: 16px; font-size: clamp(30px, 3.4vw, 36px); }
+.taxas .sub { margin-top: 16px; max-width: 34rem; }
+.taxas-pct { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 28px; max-width: 34rem; }
+.taxas-pct > div { display: flex; flex-direction: column; gap: 4px; padding: 18px; border-radius: 20px; background: var(--mint); }
+.taxas-pct b { font: 800 34px/1 var(--titulo); letter-spacing: -0.04em; color: var(--mintTexto); }
+.taxas-pct span { font-size: 13px; color: var(--mintTexto); }
+.simulador { padding: clamp(20px, 3vw, 28px); border-radius: 28px; border: 1px solid var(--line); background: var(--bg); box-shadow: var(--sombraLeve); }
+.simulador .sobretitulo { margin-bottom: 14px; }
+.simulador select { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); }
+.conta { margin: 6px 0 0; display: grid; gap: 2px; }
+.conta > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 15px; }
+.conta dt { color: var(--mute); }
+.conta dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.conta .total { border-top: 2px dashed var(--line); font-weight: 700; }
+.conta .total dt { color: var(--ink); }
+.conta .total dd { font: 800 20px/1.2 var(--titulo); color: var(--pri); }
+.simulador .ajuda { margin-top: 10px; font-size: 12px; color: var(--mute); }
+
+.heroi.continuar { min-height: calc(100vh - 81px); display: grid; align-items: center; }
+.heroi.continuar .cartao-entrar { max-width: 440px; margin: 0 auto; }
+.heroi.continuar .ajuda-contato { justify-content: center; }
+
+.prontidao { margin-bottom: 20px; }
+.prontidao-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.prontidao .sub { margin-top: 4px; }
+.prontidao ul { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.prontidao li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; border: 1.5px dashed var(--line); }
+.prontidao li > span:first-child { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 99px; border: 1.5px solid var(--line); font-weight: 800; font-size: 13px; }
+.prontidao li.ok { border-style: solid; border-color: transparent; background: var(--mint); }
+.prontidao li.ok > span:first-child { background: var(--pri); border-color: var(--pri); color: var(--priTexto); }
+.prontidao li b { display: block; font-size: 14px; }
+.prontidao li small { display: block; font-size: 13px; color: var(--mute); }
+.prontidao.pronto { background: var(--mint); border-color: transparent; }
+.prontidao.pronto h2 { color: var(--mintTexto); }
+.prontidao.pronto .status { background: var(--pri); color: var(--priTexto); }
+.prontidao.pronto li.ok { background: var(--card); }
+
 .aparece { animation: aparece .7s cubic-bezier(.16, 1, .3, 1) both; }
 .aparece.depois { animation-delay: .12s; }
 @keyframes aparece { from { opacity: 0; transform: translateY(14px); } }
@@ -410,6 +453,7 @@ dialog .acoes { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: 
   .passos li { flex-direction: row; align-items: center; }
   .passos li > div { gap: 12px; }
   .servicos-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .taxas-grade { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
   .inicio-topo nav { display: none; }
@@ -417,6 +461,7 @@ dialog .acoes { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: 
   .heroi-acoes .btn { width: 100%; }
   .seguranca-cards, .servicos-grade, .passos ol { grid-template-columns: minmax(0, 1fr); }
   .inicio-rodape .faixa > div { align-items: flex-start; }
+  .taxas-pct, .prontidao ul { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .aparece, .etiqueta { animation: none; } .servicos-grade article { transition: none; } }
 .codigo-input { letter-spacing: 0.5em; font-size: 22px !important; font-weight: 600 !important; text-align: center; }
