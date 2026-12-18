@@ -17,11 +17,46 @@ public class CatalogoService {
     public static final int AJUSTE_MAX_PCT = 30;
 
     private final CategoriaRepository categorias;
+    private final ProfissaoRepository profissoes;
     private final TaxaRepository taxas;
 
-    CatalogoService(CategoriaRepository categorias, TaxaRepository taxas) {
+    CatalogoService(CategoriaRepository categorias, ProfissaoRepository profissoes, TaxaRepository taxas) {
         this.categorias = categorias;
+        this.profissoes = profissoes;
         this.taxas = taxas;
+    }
+
+    public record ProfissaoCatalogo(String id, String nome, String categoriaId) {}
+
+    public record Grupo(String nome, List<ProfissaoCatalogo> profissoes) {}
+
+    /**
+     * Profissões ativas de categorias ativas, juntas pelo grupo da categoria. Os grupos seguem a menor ordem das suas
+     * categorias; dentro do grupo, a ordem da profissão e depois o nome.
+     */
+    public List<Grupo> grupos() {
+        var cats = ativas();
+        var porCategoria = new java.util.HashMap<String, Categoria>();
+        cats.forEach(c -> porCategoria.put(c.getId(), c));
+        var grupos = new java.util.LinkedHashMap<String, List<ProfissaoCatalogo>>();
+        cats.forEach(c -> grupos.putIfAbsent(c.getGrupo(), new java.util.ArrayList<>()));
+        profissoes.findAllByOrderByOrdemAscNomeAsc().stream()
+                .filter(p -> p.isAtiva() && porCategoria.containsKey(p.getCategoriaId()))
+                .forEach(p -> grupos.get(porCategoria.get(p.getCategoriaId()).getGrupo())
+                        .add(new ProfissaoCatalogo(p.getId(), p.getNome(), p.getCategoriaId())));
+        return grupos.entrySet().stream().filter(e -> !e.getValue().isEmpty())
+                .map(e -> new Grupo(e.getKey(), List.copyOf(e.getValue()))).toList();
+    }
+
+    /** Profissão ativa e de categoria ativa: a única que um prestador escolhe ou um bico usa. */
+    public Profissao profissaoAtiva(String id) {
+        return profissoes.findById(id).filter(Profissao::isAtiva)
+                .filter(p -> categorias.findById(p.getCategoriaId()).map(Categoria::isAtiva).orElse(false))
+                .orElseThrow(() -> ApiException.invalido("profissao_invalida", "Profissão inexistente ou inativa."));
+    }
+
+    public java.util.Optional<Profissao> profissao(String id) {
+        return id == null ? java.util.Optional.empty() : profissoes.findById(id);
     }
 
     public List<Categoria> ativas() {

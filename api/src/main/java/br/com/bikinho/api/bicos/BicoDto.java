@@ -14,13 +14,16 @@ import java.util.UUID;
  */
 public record BicoDto(
         UUID id, String titulo, String descricao,
-        CategoriaResumo categoria, BigDecimal quantidade, int ajustePct,
+        CategoriaResumo categoria, ProfissaoResumo profissao, BigDecimal quantidade, int ajustePct,
         long valorCentavos, BigDecimal comissaoPrestadorPct, BigDecimal taxaContratantePct, Dinheiro.Split split,
         StatusBico status, LocalDate data, String bairro, String cidade, String endereco, Double distanciaKm,
         Pessoa fornecedor, Pessoa prestador, Integer nota, List<String> acoes, Instant criadoEm,
         Instant prazoCancelamento, Instant prazoContestacao, Contestacao contestacao) {
 
     public record CategoriaResumo(String id, String nome, String unidade) {}
+
+    /** Nulo quando o bico foi publicado só com a categoria. */
+    public record ProfissaoResumo(String id, String nome) {}
 
     public record Pessoa(UUID id, String nome, String telefone) {}
 

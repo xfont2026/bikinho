@@ -60,7 +60,7 @@ export function Botao({ titulo, tipo = "acao", carregando, pequeno, style, disab
 export function Chip({ titulo, ativo, onPress, disabled }: { titulo: string; ativo?: boolean; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: ativo }} onPress={onPress} disabled={disabled}
-      style={[s.chip, ativo && { backgroundColor: cor.suaveLaranja, borderColor: cor.suaveLaranja }]}>
+      style={[s.chip, ativo && { backgroundColor: cor.suaveLaranja, borderColor: cor.suaveLaranja }, disabled && !ativo && { opacity: 0.45 }]}>
       <Text style={[s.chipTexto, ativo && { color: cor.lilasTexto, fontFamily: fonte.forte }]}>{titulo}</Text>
     </Pressable>
   );

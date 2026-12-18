@@ -108,7 +108,7 @@ export function BicoCard({ bico, perfil }: { bico: Bico; perfil: TipoUsuario }) 
         <IconeCategoria id={bico.categoria?.id} />
         <div>
           <h3>{bico.titulo}</h3>
-          <div className="cat">{bico.categoria?.nome} · {String(qtd).replace(".", ",")} {unidade}</div>
+          <div className="cat">{bico.profissao?.nome ?? bico.categoria?.nome} · {String(qtd).replace(".", ",")} {unidade}</div>
         </div>
       </div>
       {bico.descricao && <p className="desc">{bico.descricao}</p>}

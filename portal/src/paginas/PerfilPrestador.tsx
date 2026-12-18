@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { api, dados } from "../api";
@@ -9,16 +9,15 @@ import { Carregando } from "../componentes/Estado";
 import { useToast } from "../componentes/Toast";
 import { telefone } from "../formato";
 import { useSessao } from "../sessao";
-import { usePerfilPrestador, useSalvarArea } from "./usePrestador";
+import { usePerfilPrestador, useSalvarArea, useSalvarProfissoes } from "./usePrestador";
+import { EscolhaProfissoes } from "../componentes/Profissoes";
 import { PainelPrivacidade } from "../componentes/Privacidade";
 
 export function PerfilPrestador() {
   const { me } = useSessao();
   const toast = useToast();
   const navegar = useNavigate();
-  const qc = useQueryClient();
   const perfil = usePerfilPrestador();
-  const categorias = useQuery({ queryKey: ["categorias"], queryFn: () => dados(api.GET("/api/v1/categorias")) });
   const recebimento = useQuery({ queryKey: ["recebimento"], queryFn: () => dados(api.GET("/api/v1/prestadores/me/recebimento")) });
   const salvarArea = useSalvarArea();
 
@@ -35,10 +34,7 @@ export function PerfilPrestador() {
     }
   }, [perfil.data?.area, setLocal]);
 
-  const habilidades = useMutation({
-    mutationFn: (cats: string[]) => dados(api.PUT("/api/v1/prestadores/me/habilidades", { body: { categorias: cats } })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["prestador"] }),
-  });
+  const profissoes = useSalvarProfissoes();
 
   function salvar(e: FormEvent) {
     e.preventDefault();
@@ -51,7 +47,9 @@ export function PerfilPrestador() {
   }
 
   if (perfil.isLoading) return <Carregando />;
-  const minhas = perfil.data?.habilidades ?? [];
+  const minhas = perfil.data?.profissoes ?? [];
+  // quem marcou só categorias antes das profissões continua recebendo bicos; o aviso pede para escolher as profissões
+  const soCategorias = minhas.length === 0 && (perfil.data?.habilidades?.length ?? 0) > 0;
   const rep = perfil.data?.reputacao;
 
   return (
@@ -62,13 +60,12 @@ export function PerfilPrestador() {
       </div>
       <Prontidao
         area={!!perfil.data?.area}
-        habilidades={minhas.length > 0}
+        profissoes={minhas.length > 0 || soCategorias}
         recebimento={recebimento.isSuccess ? (!recebimento.data.exigido || !!recebimento.data.conectado) : null}
       />
       <Recebimento />
       {primeiraVez && <div className="aviso info">Primeiro passo: diga de onde você sai e até onde topa ir. Depois os bicos do seu raio aparecem.</div>}
-      <div className="duas">
-        <form className="painel" onSubmit={salvar}>
+        <form className="painel area-atendimento" onSubmit={salvar}>
           <h2 style={{ marginBottom: 16 }}>Onde você atende</h2>
           <AvisoErro erro={salvarArea.error} />
           <p className="sub" style={{ marginBottom: 12 }}>De onde você sai: o CEP de casa serve. O endereço não aparece para ninguém.</p>
@@ -80,34 +77,27 @@ export function PerfilPrestador() {
           </label>
           <button className="btn bico" disabled={salvarArea.isPending || loc.buscando}>Salvar área</button>
         </form>
-        <div className="painel">
-          <h2 style={{ marginBottom: 6 }}>Habilidades</h2>
-          <p className="sub" style={{ marginBottom: 14 }}>Toque para ligar ou desligar. Usado no filtro "Minhas habilidades" e para o contratante ver quem faz o serviço.</p>
-          <AvisoErro erro={habilidades.error} />
-          <div className="chips quebra">
-            {categorias.data?.map((c) => {
-              const on = minhas.includes(c.id!);
-              return (
-                <button key={c.id} type="button" className="chip" aria-pressed={on} disabled={habilidades.isPending}
-                  onClick={() => habilidades.mutate(on ? minhas.filter((x) => x !== c.id) : [...minhas, c.id!])}>
-                  {c.nome}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <section className="painel" style={{ marginTop: 16 }} aria-labelledby="titulo-profissoes">
+        <h2 id="titulo-profissoes" style={{ marginBottom: 6 }}>O que você faz</h2>
+        <p className="sub" style={{ marginBottom: 14 }}>
+          Marque todas as profissões em que você tem prática. Elas definem os bicos do filtro "Minhas habilidades" e os
+          avisos de bico novo, e o contratante vê o que você faz.
+        </p>
+        {soCategorias && <div className="aviso info">Você tinha marcado tipos de serviço. Agora escolha suas profissões para receber os bicos certos.</div>}
+        <AvisoErro erro={profissoes.error} />
+        <EscolhaProfissoes selecionadas={minhas} onChange={(ids) => profissoes.mutate(ids)} />
+      </section>
       <div style={{ marginTop: 16 }}><PainelPrivacidade /></div>
     </>
   );
 }
 
 /** Checklist de prontidão: a conta só fica "pronta para trabalhar" com os três itens feitos. */
-function Prontidao({ area, habilidades, recebimento }: { area: boolean; habilidades: boolean; recebimento: boolean | null }) {
+function Prontidao({ area, profissoes, recebimento }: { area: boolean; profissoes: boolean; recebimento: boolean | null }) {
   if (recebimento === null) return null;
   const itens: Array<[boolean, string, string]> = [
     [area, "Onde você atende", "CEP de onde você sai e o raio que topa ir."],
-    [habilidades, "Habilidades", "Pelo menos um tipo de serviço que você faz."],
+    [profissoes, "O que você faz", "Pelo menos uma profissão em que você tem prática."],
     [recebimento, "Mercado Pago conectado", "Onde cai o dinheiro de cada bico."],
   ];
   const feitos = itens.filter(([ok]) => ok).length;

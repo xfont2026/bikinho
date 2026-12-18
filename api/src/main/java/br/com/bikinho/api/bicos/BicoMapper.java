@@ -1,6 +1,7 @@
 package br.com.bikinho.api.bicos;
 
 import br.com.bikinho.api.catalogo.CategoriaRepository;
+import br.com.bikinho.api.catalogo.ProfissaoRepository;
 import br.com.bikinho.api.contas.TipoUsuario;
 import br.com.bikinho.api.contas.Usuario;
 import br.com.bikinho.api.contas.UsuarioRepository;
@@ -13,10 +14,13 @@ class BicoMapper {
 
     private final BicoService servico;
     private final CategoriaRepository categorias;
+    private final ProfissaoRepository profissoes;
     private final UsuarioRepository usuarios;
     private final JdbcClient jdbc;
 
-    BicoMapper(BicoService servico, CategoriaRepository categorias, UsuarioRepository usuarios, JdbcClient jdbc) {
+    BicoMapper(BicoService servico, CategoriaRepository categorias, ProfissaoRepository profissoes, UsuarioRepository usuarios,
+               JdbcClient jdbc) {
+        this.profissoes = profissoes;
         this.servico = servico;
         this.categorias = categorias;
         this.usuarios = usuarios;
@@ -29,7 +33,10 @@ class BicoMapper {
         Integer nota = jdbc.sql("SELECT nota FROM avaliacao WHERE bico_id = ? AND avaliado_id = ?")
                 .params(b.getId(), b.getPrestadorId()).query(Integer.class).optional().orElse(null);
         return new BicoDto(b.getId(), b.getTitulo(), b.getDescricao(),
-                new BicoDto.CategoriaResumo(c.getId(), c.getNome(), c.getUnidade()), b.getQuantidade(), b.getAjustePct(),
+                new BicoDto.CategoriaResumo(c.getId(), c.getNome(), c.getUnidade()),
+                profissoes.findById(b.getProfissaoId() == null ? "" : b.getProfissaoId())
+                        .map(p -> new BicoDto.ProfissaoResumo(p.getId(), p.getNome())).orElse(null),
+                b.getQuantidade(), b.getAjustePct(),
                 b.getValorCentavos(), b.getComissaoPrestadorPct(), b.getTaxaContratantePct(), b.split(),
                 b.getStatus(), b.getData(), b.getBairro(), b.getCidade(),
                 contato || b.doFornecedor(usuario) ? b.getEndereco() : null, distanciaKm,

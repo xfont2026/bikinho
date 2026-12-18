@@ -9,7 +9,7 @@ import { LinkSuporte } from "./Suporte";
 const ABAS: Record<TipoUsuario, Array<[string, string]>> = {
   FORNECEDOR: [["/publicar", "Publicar bico"], ["/meus-bicos", "Meus bicos"], ["/conta", "Conta"]],
   PRESTADOR: [["/bicos", "Bicos perto"], ["/trabalhos", "Meus trabalhos"], ["/perfil", "Perfil"]],
-  ADMIN: [["/admin", "Painel"], ["/admin/bicos", "Bicos"], ["/admin/taxas", "Categorias e taxas"], ["/admin/usuarios", "Usuários"]],
+  ADMIN: [["/admin", "Painel"], ["/admin/bicos", "Bicos"], ["/admin/taxas", "Categorias e taxas"], ["/admin/profissoes", "Profissões"], ["/admin/usuarios", "Usuários"]],
 };
 
 const PERFIL: Record<TipoUsuario, string> = { FORNECEDOR: "Contratante", PRESTADOR: "Prestador", ADMIN: "Plataforma" };

@@ -49,7 +49,8 @@ class BicoController {
                       @NotNull @DecimalMin("-90") @DecimalMax("90") Double lat,
                       @NotNull @DecimalMin("-180") @DecimalMax("180") Double lng,
                       @Pattern(regexp = "\\d{8}") String cep, @NotBlank @Size(max = 60) String bairro,
-                      @NotBlank @Size(max = 60) String cidade, @NotBlank @Size(max = 160) String endereco) {}
+                      @NotBlank @Size(max = 60) String cidade, @NotBlank @Size(max = 160) String endereco,
+                      @Size(max = 60) String profissaoId) {}
 
     record PedidoConfirmacao(@Min(1) @Max(5) int nota, @Size(max = 300) String comentario) {}
 
@@ -67,7 +68,7 @@ class BicoController {
     BicoDto criar(Authentication auth, @Valid @RequestBody PedidoBico p) {
         var u = UsuarioAtual.id(auth);
         Bico b = bicos.criar(u, new BicoService.NovoBico(p.categoriaId(), p.titulo(), p.descricao(), p.quantidade(), p.ajustePct(),
-                p.data(), p.lat(), p.lng(), p.cep(), p.bairro(), p.cidade(), p.endereco()));
+                p.data(), p.lat(), p.lng(), p.cep(), p.bairro(), p.cidade(), p.endereco(), p.profissaoId()));
         return mapper.dto(b, u, TipoUsuario.FORNECEDOR, null);
     }
 

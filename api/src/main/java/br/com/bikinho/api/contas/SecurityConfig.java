@@ -43,6 +43,7 @@ class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/categorias").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/profissoes").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/estimativas").permitAll()
                         .requestMatchers("/api/v1/webhooks/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/pagamentos/conexao/retorno").permitAll()

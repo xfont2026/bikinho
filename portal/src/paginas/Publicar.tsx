@@ -6,6 +6,10 @@ import { CampoLocalizacao, useLocalizacao } from "../componentes/Localizacao";
 import { AvisoErro } from "../componentes/Erro";
 import { useToast } from "../componentes/Toast";
 import { hojeMais, reais } from "../formato";
+import { useProfissoes } from "../componentes/Profissoes";
+
+/** Valor do select para quem não achou a profissão: aí escolhe a categoria, como antes. */
+const OUTRO = "__outro";
 
 function useAtrasado<T>(valor: T, ms = 300) {
   const [v, setV] = useState(valor);
@@ -19,6 +23,8 @@ export function Publicar() {
   const qc = useQueryClient();
   const categorias = useQuery({ queryKey: ["categorias"], queryFn: () => dados(api.GET("/api/v1/categorias")) });
 
+  const grupos = useProfissoes();
+  const [profissao, setProfissao] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
   const [titulo, setTitulo] = useState("");
   const [quantidade, setQuantidade] = useState("2");
@@ -31,7 +37,12 @@ export function Publicar() {
   const [erro, setErro] = useState<unknown>(null);
   const [enviando, setEnviando] = useState(false);
 
-  const cat = categorias.data?.find((c) => c.id === categoriaId) ?? categorias.data?.[0];
+  const escolhida = profissao && profissao !== OUTRO
+    ? grupos.data?.flatMap((g) => g.profissoes ?? []).find((p) => p.id === profissao) : undefined;
+  // com profissão, a categoria (preço) vem dela; em "Outro", a pessoa escolhe a categoria
+  const cat = escolhida
+    ? categorias.data?.find((c) => c.id === escolhida.categoriaId)
+    : profissao === OUTRO ? (categorias.data?.find((c) => c.id === categoriaId) ?? categorias.data?.[0]) : undefined;
   const q = useAtrasado(Number(quantidade.replace(",", ".")) || 0);
   const est = useQuery({
     queryKey: ["estimativa", cat?.id, q, ajuste],
@@ -53,7 +64,7 @@ export function Publicar() {
     try {
       const b = await dados(api.POST("/api/v1/bicos", {
         body: {
-          categoriaId: cat!.id!, titulo, descricao: descricao.trim() || undefined, quantidade: q, ajustePct: ajuste,
+          categoriaId: cat!.id!, profissaoId: escolhida?.id, titulo, descricao: descricao.trim() || undefined, quantidade: q, ajustePct: ajuste,
           data: dataDesejada, lat, lng, bairro: bairro.trim(), cidade, endereco, cep: cep.length === 8 ? cep : undefined,
         },
       }));
@@ -74,25 +85,43 @@ export function Publicar() {
     <>
       <div className="cabeca">
         <h1>Publicar um bico</h1>
-        <p className="sub">Descreva um serviço simples. O valor é estimado pela categoria e pela quantidade; você pode ajustar até 30%.</p>
+        <p className="sub">Escolha o profissional e descreva o serviço. O valor é estimado pelo tipo de serviço e pelo tempo; você pode ajustar até 30%.</p>
       </div>
       <div className="duas">
         <form className="painel" onSubmit={publicar}>
-          <AvisoErro erro={erro ?? categorias.error} />
+          <AvisoErro erro={erro ?? categorias.error ?? grupos.error} />
           <label className="campo">
-            Categoria
-            <select value={cat?.id ?? ""} onChange={(e) => setCategoriaId(e.target.value)} required>
-              {categorias.data?.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            Quem você procura
+            <select value={profissao} onChange={(e) => setProfissao(e.target.value)} required>
+              <option value="" disabled>Escolha o profissional</option>
+              {grupos.data?.map((g) => (
+                <optgroup key={g.nome} label={g.nome}>
+                  {g.profissoes?.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+                </optgroup>
+              ))}
+              <optgroup label="Não achou?">
+                <option value={OUTRO}>Outro tipo de serviço</option>
+              </optgroup>
             </select>
-            {cat?.exemplos && <span className="dica">{cat.exemplos}</span>}
+            {escolhida && cat && <span className="dica">Categoria: {cat.nome}. O aviso vai para quem faz esse tipo de serviço perto.</span>}
           </label>
+          {profissao === OUTRO && (
+            <label className="campo">
+              Tipo de serviço
+              <select value={cat?.id ?? ""} onChange={(e) => setCategoriaId(e.target.value)} required>
+                {categorias.data?.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+              {cat?.exemplos && <span className="dica">{cat.exemplos}</span>}
+            </label>
+          )}
           <label className="campo">
             Título
             <input required maxLength={80} placeholder="Ex.: Consertar a torneira da cozinha" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
           </label>
           <div className="linha2">
             <label className="campo">
-              {cat?.unidade === "hora" ? "Quantas horas, mais ou menos" : `Quantidade (${cat?.unidade ?? ""})`}
+              {/* sem tipo escolhido ainda, vale "hora": todas as categorias são por hora */}
+              {(cat?.unidade ?? "hora") === "hora" ? "Quantas horas, mais ou menos" : `Quantidade (${cat?.unidade})`}
               <input type="number" min={cat?.unidade === "hora" ? "0.5" : "0.01"} step={cat?.unidade === "hora" ? "0.5" : "any"} required
                 value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
               {cat?.unidade === "hora" && <span className="dica">O tempo que alguém com prática levaria.</span>}

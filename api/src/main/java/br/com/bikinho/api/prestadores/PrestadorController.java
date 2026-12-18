@@ -44,18 +44,26 @@ class PrestadorController {
 
     record PedidoHabilidades(@NotNull Set<String> categorias) {}
 
-    record PerfilPrestadorDto(AreaDto area, List<String> habilidades, PrestadorService.Reputacao reputacao) {}
+    record PedidoProfissoes(@NotNull Set<String> profissoes) {}
+
+    /** habilidades: categorias (preço, raio, avisos). profissoes: o que a pessoa faz; definem as habilidades. */
+    record PerfilPrestadorDto(AreaDto area, List<String> habilidades, List<String> profissoes, PrestadorService.Reputacao reputacao) {}
 
     @GetMapping
     PerfilPrestadorDto perfil(@AuthenticationPrincipal Jwt jwt) {
         var id = UsuarioAtual.id(jwt);
         return new PerfilPrestadorDto(prestadores.area(id).map(AreaDto::de).orElse(null),
-                prestadores.habilidades(id), prestadores.reputacao(id));
+                prestadores.habilidades(id), prestadores.profissoes(id), prestadores.reputacao(id));
     }
 
     @PutMapping("/area")
     AreaDto area(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PedidoArea p) {
         return AreaDto.de(prestadores.definirArea(UsuarioAtual.id(jwt), p.lat(), p.lng(), p.raioKm(), p.cep(), p.bairro(), p.cidade()));
+    }
+
+    @PutMapping("/profissoes")
+    List<String> profissoes(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PedidoProfissoes p) {
+        return prestadores.definirProfissoes(UsuarioAtual.id(jwt), p.profissoes());
     }
 
     @PutMapping("/habilidades")

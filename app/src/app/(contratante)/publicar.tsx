@@ -8,7 +8,8 @@ import { CampoLocalizacao, useLocalizacao } from "@/componentes/Localizacao";
 import { useToast } from "@/componentes/Toast";
 import { Aviso, Botao, Campo, Cartao, Carregando, Chip, T, Tela } from "@/componentes/ui";
 import { plural } from "@/formato";
-import { useCategorias } from "@/prestador";
+import { EscolhaProfissoes } from "@/componentes/Profissoes";
+import { useCategorias, useProfissoes } from "@/prestador";
 import { cor, fonte, raio } from "@/tema";
 
 const AJUSTES = [-30, -20, -10, 0, 10, 20, 30];
@@ -40,6 +41,10 @@ export default function Publicar() {
   const qc = useQueryClient();
   const categorias = useCategorias();
 
+  const grupos = useProfissoes();
+  const [profissao, setProfissao] = useState<string | null>(null);
+  // "Outro tipo de serviço": sem profissão, a pessoa escolhe a categoria como antes
+  const [outro, setOutro] = useState(false);
   const [categoriaId, setCategoriaId] = useState<string | null>(null);
   const [titulo, setTitulo] = useState("");
   const [quantidade, setQuantidade] = useState("2");
@@ -52,7 +57,10 @@ export default function Publicar() {
   // o CEP preenche a rua; o número fica com a pessoa
   const loc = useLocalizacao((rua) => setEndereco((e) => (e.trim() ? e : `${rua}, `)));
 
-  const cat = categorias.data?.find((c) => c.id === categoriaId) ?? categorias.data?.[0];
+  const escolhida = profissao ? grupos.data?.flatMap((g) => g.profissoes ?? []).find((p) => p.id === profissao) : undefined;
+  const cat = escolhida
+    ? categorias.data?.find((c) => c.id === escolhida.categoriaId)
+    : outro ? (categorias.data?.find((c) => c.id === categoriaId) ?? categorias.data?.[0]) : undefined;
   const hora = cat?.unidade === "hora";
   const q = useAtrasado(Number(quantidade.replace(",", ".")) || 0);
   const est = useQuery({
@@ -72,7 +80,7 @@ export default function Publicar() {
     try {
       const b = await dados(api.POST("/api/v1/bicos", {
         body: {
-          categoriaId: cat!.id!, titulo: titulo.trim(), descricao: descricao.trim() || undefined, quantidade: q, ajustePct: ajuste,
+          categoriaId: cat!.id!, profissaoId: escolhida?.id, titulo: titulo.trim(), descricao: descricao.trim() || undefined, quantidade: q, ajustePct: ajuste,
           data: diaMais(dia), lat: ponto[0], lng: ponto[1], bairro: bairro.trim(), cidade, endereco: endereco.trim(),
           cep: cep.length === 8 ? cep : undefined,
         },
@@ -90,20 +98,38 @@ export default function Publicar() {
     }
   }
 
-  if (categorias.isLoading) return <Tela><Carregando /></Tela>;
+  if (categorias.isLoading || grupos.isLoading) return <Tela><Carregando /></Tela>;
   const pronto = !!cat && q > 0 && titulo.trim().length >= 3 && endereco.trim().length >= 5 && !!loc.local.ponto && !loc.buscando;
 
   return (
-    <Tela titulo="Publicar um bico" sub="Descreva um serviço simples. O valor é estimado pela categoria e pela quantidade; você pode ajustar até 30%.">
-      <Aviso erro={erro ?? categorias.error} />
+    <Tela titulo="Publicar um bico" sub="Escolha o profissional e descreva o serviço. O valor é estimado pelo tipo de serviço e pelo tempo; você pode ajustar até 30%.">
+      <Aviso erro={erro ?? categorias.error ?? grupos.error} />
 
       <Cartao style={{ gap: 14 }}>
         <View style={{ gap: 8 }}>
-          <T v="rotulo">Categoria</T>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {categorias.data?.map((c) => <Chip key={c.id} titulo={c.nome!} ativo={cat?.id === c.id} onPress={() => setCategoriaId(c.id!)} />)}
-          </View>
-          {cat?.exemplos ? <T v="pequeno">{cat.exemplos}</T> : null}
+          <T v="rotulo">Quem você procura</T>
+          {escolhida || outro ? (
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <Chip titulo={escolhida ? escolhida.nome! : "Outro tipo de serviço"} ativo onPress={() => { setProfissao(null); setOutro(false); }} />
+              <Pressable onPress={() => { setProfissao(null); setOutro(false); }} hitSlop={10} accessibilityRole="button">
+                <T style={{ fontFamily: fonte.forte, fontSize: 14, textDecorationLine: "underline" }}>Trocar</T>
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              <EscolhaProfissoes max={1} selecionadas={[]} onChange={(ids) => setProfissao(ids[0] ?? null)} />
+              <Chip titulo="Não achou? Outro tipo de serviço" onPress={() => setOutro(true)} />
+            </>
+          )}
+          {escolhida && cat ? <T v="pequeno">Categoria: {cat.nome}. O aviso vai para quem faz esse tipo de serviço perto.</T> : null}
+          {outro && (
+            <>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {categorias.data?.map((c) => <Chip key={c.id} titulo={c.nome!} ativo={cat?.id === c.id} onPress={() => setCategoriaId(c.id!)} />)}
+              </View>
+              {cat?.exemplos ? <T v="pequeno">{cat.exemplos}</T> : null}
+            </>
+          )}
         </View>
         <Campo rotulo="Título" placeholder="Ex.: Consertar a torneira da cozinha" maxLength={80} value={titulo} onChangeText={setTitulo} />
         <Campo rotulo={hora ? "Quantas horas, mais ou menos" : `Quantidade (${plural(cat?.unidade ?? "", 2)})`} keyboardType="decimal-pad"

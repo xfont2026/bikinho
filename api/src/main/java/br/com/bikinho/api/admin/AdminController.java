@@ -2,6 +2,8 @@ package br.com.bikinho.api.admin;
 
 import br.com.bikinho.api.catalogo.Categoria;
 import br.com.bikinho.api.catalogo.CategoriaRepository;
+import br.com.bikinho.api.catalogo.Profissao;
+import br.com.bikinho.api.catalogo.ProfissaoRepository;
 import br.com.bikinho.api.catalogo.CatalogoService;
 import br.com.bikinho.api.catalogo.Taxa;
 import br.com.bikinho.api.catalogo.TaxaRepository;
@@ -13,6 +15,7 @@ import br.com.bikinho.api.contas.UsuarioRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -44,13 +47,15 @@ class AdminController {
 
     private final CatalogoService catalogo;
     private final CategoriaRepository categorias;
+    private final ProfissaoRepository profissoes;
     private final TaxaRepository taxas;
     private final UsuarioRepository usuarios;
     private final JdbcClient jdbc;
     private final BicoService bicos;
 
-    AdminController(CatalogoService catalogo, CategoriaRepository categorias, TaxaRepository taxas,
+    AdminController(CatalogoService catalogo, CategoriaRepository categorias, ProfissaoRepository profissoes, TaxaRepository taxas,
                     UsuarioRepository usuarios, JdbcClient jdbc, BicoService bicos) {
+        this.profissoes = profissoes;
         this.bicos = bicos;
         this.catalogo = catalogo;
         this.categorias = categorias;
@@ -69,16 +74,23 @@ class AdminController {
                       @NotNull @DecimalMin("0") @DecimalMax("20") BigDecimal taxaContratantePct) {}
 
     record CategoriaAdminDto(String id, String nome, String unidade, long precoUnidadeCentavos, long minimoCentavos,
-                             String exemplos, boolean ativa) {
+                             String exemplos, boolean ativa, String grupo, int ordem) {
         static CategoriaAdminDto de(Categoria c) {
             return new CategoriaAdminDto(c.getId(), c.getNome(), c.getUnidade(), c.getPrecoUnidadeCentavos(), c.getMinimoCentavos(),
-                    c.getExemplos(), c.isAtiva());
+                    c.getExemplos(), c.isAtiva(), c.getGrupo(), c.getOrdem());
         }
     }
 
+    /** prestadores: quantos marcaram a profissão (ajuda a decidir antes de desativar). */
+    record ProfissaoAdminDto(String id, String nome, String categoriaId, int ordem, boolean ativa, long prestadores) {}
+
+    record PedidoProfissao(@Pattern(regexp = "[a-z0-9-]{2,60}") String id, @NotBlank @Size(max = 60) String nome,
+                           @NotBlank String categoriaId, @Min(0) @Max(9999) Integer ordem, Boolean ativa) {}
+
     record PedidoCategoria(@Pattern(regexp = "[a-z0-9-]{2,40}") String id, @NotBlank @Size(max = 60) String nome,
                            @Size(max = 20) String unidade, @Min(0) long precoUnidadeCentavos,
-                           @Min(0) long minimoCentavos, @Size(max = 160) String exemplos, Boolean ativa) {
+                           @Min(0) long minimoCentavos, @Size(max = 160) String exemplos, Boolean ativa,
+                           @Size(max = 60) String grupo, @Min(0) @Max(9999) Integer ordem) {
         /** Toda categoria é cobrada por hora, a menos que o admin diga outra unidade. */
         String unidadeOuHora() {
             return unidade == null || unidade.isBlank() ? "hora" : unidade.trim();
@@ -160,7 +172,9 @@ class AdminController {
         if (categorias.existsById(p.id())) {
             throw ApiException.conflito("categoria_existe", "Já existe uma categoria com esse identificador.");
         }
-        return CategoriaAdminDto.de(categorias.save(new Categoria(p.id(), p.nome(), p.unidadeOuHora(), p.precoUnidadeCentavos(), p.minimoCentavos(), p.exemplos())));
+        Categoria nova = new Categoria(p.id(), p.nome(), p.unidadeOuHora(), p.precoUnidadeCentavos(), p.minimoCentavos(), p.exemplos());
+        nova.organizar(p.grupo(), p.ordem());
+        return CategoriaAdminDto.de(categorias.save(nova));
     }
 
     @PutMapping("/categorias/{id}")
@@ -168,7 +182,56 @@ class AdminController {
     CategoriaAdminDto atualizarCategoria(@PathVariable String id, @Valid @RequestBody PedidoCategoria p) {
         Categoria c = categorias.findById(id).orElseThrow(() -> ApiException.naoEncontrado("Categoria"));
         c.atualizar(p.nome(), p.unidadeOuHora(), p.precoUnidadeCentavos(), p.minimoCentavos(), p.exemplos(), p.ativa() == null || p.ativa());
+        c.organizar(p.grupo(), p.ordem());
         return CategoriaAdminDto.de(c);
+    }
+
+    // ----- profissões -----
+
+    @GetMapping("/profissoes")
+    List<ProfissaoAdminDto> profissoes() {
+        var contagem = new java.util.HashMap<String, Long>();
+        jdbc.sql("SELECT profissao_id, count(*) AS n FROM prestador_profissao GROUP BY profissao_id")
+                .query((rs, i) -> contagem.put(rs.getString("profissao_id"), rs.getLong("n"))).list();
+        return profissoes.findAllByOrderByOrdemAscNomeAsc().stream()
+                .map(p -> new ProfissaoAdminDto(p.getId(), p.getNome(), p.getCategoriaId(), p.getOrdem(), p.isAtiva(),
+                        contagem.getOrDefault(p.getId(), 0L)))
+                .toList();
+    }
+
+    @PostMapping("/profissoes")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    ProfissaoAdminDto criarProfissao(@Valid @RequestBody PedidoProfissao p) {
+        if (p.id() == null) {
+            throw ApiException.invalido("id_obrigatorio", "Informe o identificador da profissão (ex.: eletricista).");
+        }
+        if (profissoes.existsById(p.id())) {
+            throw ApiException.conflito("profissao_existe", "Já existe uma profissão com esse identificador.");
+        }
+        exigirCategoria(p.categoriaId());
+        Profissao nova = profissoes.save(new Profissao(p.id(), p.nome(), p.categoriaId(), p.ordem() == null ? 100 : p.ordem()));
+        return new ProfissaoAdminDto(nova.getId(), nova.getNome(), nova.getCategoriaId(), nova.getOrdem(), nova.isAtiva(), 0);
+    }
+
+    /**
+     * Mudar a categoria de uma profissão não mexe nas habilidades de quem já a marcou: elas são recalculadas quando o
+     * prestador salvar as profissões de novo. Desativar esconde a profissão das escolhas, sem apagar de quem já tem.
+     */
+    @PutMapping("/profissoes/{id}")
+    @Transactional
+    ProfissaoAdminDto atualizarProfissao(@PathVariable String id, @Valid @RequestBody PedidoProfissao p) {
+        Profissao atual = profissoes.findById(id).orElseThrow(() -> ApiException.naoEncontrado("Profissão"));
+        exigirCategoria(p.categoriaId());
+        atual.atualizar(p.nome(), p.categoriaId(), p.ordem() == null ? atual.getOrdem() : p.ordem(), p.ativa() == null || p.ativa());
+        long n = jdbc.sql("SELECT count(*) FROM prestador_profissao WHERE profissao_id = ?").param(id).query(Long.class).single();
+        return new ProfissaoAdminDto(atual.getId(), atual.getNome(), atual.getCategoriaId(), atual.getOrdem(), atual.isAtiva(), n);
+    }
+
+    private void exigirCategoria(String id) {
+        if (!categorias.existsById(id)) {
+            throw ApiException.invalido("categoria_invalida", "Categoria inexistente.");
+        }
     }
 
     // ----- usuários -----

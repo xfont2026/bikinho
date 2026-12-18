@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/prestadores/me/profissoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["profissoes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/prestadores/me/habilidades": {
         parameters: {
             query?: never;
@@ -93,6 +109,22 @@ export interface paths {
         };
         get: operations["taxa"];
         put: operations["definirTaxa"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/profissoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["atualizarProfissao"];
         post?: never;
         delete?: never;
         options?: never;
@@ -436,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/profissoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profissoes_1"];
+        put?: never;
+        post: operations["criarProfissao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/categorias": {
         parameters: {
             query?: never;
@@ -478,6 +526,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["cancelarBico"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profissoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profissoes_2"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -712,6 +776,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PedidoProfissoes: {
+            profissoes: string[];
+        };
         PedidoHabilidades: {
             categorias: string[];
         };
@@ -771,6 +838,24 @@ export interface components {
             /** Format: date-time */
             vigenteDesde?: string;
         };
+        PedidoProfissao: {
+            id?: string;
+            nome: string;
+            categoriaId: string;
+            /** Format: int32 */
+            ordem?: number;
+            ativa?: boolean;
+        };
+        ProfissaoAdminDto: {
+            id?: string;
+            nome?: string;
+            categoriaId?: string;
+            /** Format: int32 */
+            ordem?: number;
+            ativa?: boolean;
+            /** Format: int64 */
+            prestadores?: number;
+        };
         PedidoCategoria: {
             id?: string;
             nome: string;
@@ -781,6 +866,9 @@ export interface components {
             minimoCentavos?: number;
             exemplos?: string;
             ativa?: boolean;
+            grupo?: string;
+            /** Format: int32 */
+            ordem?: number;
         };
         CategoriaAdminDto: {
             id?: string;
@@ -792,6 +880,9 @@ export interface components {
             minimoCentavos?: number;
             exemplos?: string;
             ativa?: boolean;
+            grupo?: string;
+            /** Format: int32 */
+            ordem?: number;
         };
         UrlConexao: {
             url?: string;
@@ -855,6 +946,7 @@ export interface components {
             bairro: string;
             cidade: string;
             endereco: string;
+            profissaoId?: string;
         };
         BicoDto: {
             /** Format: uuid */
@@ -862,6 +954,7 @@ export interface components {
             titulo?: string;
             descricao?: string;
             categoria?: components["schemas"]["CategoriaResumo"];
+            profissao?: components["schemas"]["ProfissaoResumo"];
             quantidade?: number;
             /** Format: int32 */
             ajustePct?: number;
@@ -915,6 +1008,10 @@ export interface components {
             id?: string;
             nome?: string;
             telefone?: string;
+        };
+        ProfissaoResumo: {
+            id?: string;
+            nome?: string;
         };
         PagamentoDto: {
             /** Format: uuid */
@@ -974,9 +1071,19 @@ export interface components {
             decisao: "LIBERAR" | "ESTORNAR";
             observacao?: string;
         };
+        Grupo: {
+            nome?: string;
+            profissoes?: components["schemas"]["ProfissaoCatalogo"][];
+        };
+        ProfissaoCatalogo: {
+            id?: string;
+            nome?: string;
+            categoriaId?: string;
+        };
         PerfilPrestadorDto: {
             area?: components["schemas"]["AreaDto"];
             habilidades?: string[];
+            profissoes?: string[];
             reputacao?: components["schemas"]["Reputacao"];
         };
         Reputacao: {
@@ -1019,6 +1126,7 @@ export interface components {
             /** Format: int64 */
             minimoCentavos?: number;
             exemplos?: string;
+            grupo?: string;
         };
         PrestadorNoRaio: {
             /** Format: uuid */
@@ -1113,6 +1221,30 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    profissoes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoProfissoes"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string[];
+                };
+            };
+        };
+    };
     habilidades: {
         parameters: {
             query?: never;
@@ -1331,6 +1463,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TaxaDto"];
+                };
+            };
+        };
+    };
+    atualizarProfissao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoProfissao"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfissaoAdminDto"];
                 };
             };
         };
@@ -1857,6 +2015,50 @@ export interface operations {
             };
         };
     };
+    profissoes_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfissaoAdminDto"][];
+                };
+            };
+        };
+    };
+    criarProfissao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoProfissao"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfissaoAdminDto"];
+                };
+            };
+        };
+    };
     categorias: {
         parameters: {
             query?: never;
@@ -1942,6 +2144,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    profissoes_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Grupo"][];
+                };
             };
         };
     };
