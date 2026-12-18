@@ -58,7 +58,7 @@ public class BicoService {
 
     @Transactional
     public Bico criar(UUID fornecedor, NovoBico n) {
-        if (n.data().isBefore(LocalDate.now())) {
+        if (n.data().isBefore(LocalDate.now(FUSO))) {
             throw ApiException.invalido("data_no_passado", "A data desejada não pode estar no passado.");
         }
         var est = catalogo.estimar(n.categoriaId(), n.quantidade(), n.ajustePct());

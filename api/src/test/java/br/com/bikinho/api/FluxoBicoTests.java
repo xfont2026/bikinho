@@ -293,7 +293,9 @@ class FluxoBicoTests {
         // pago, data passou sem conclusão → "não compareceu" → suporte libera
         String sumiu = bicoPago(forn, rafa, 3);
         mvc.perform(com(forn, post("/api/v1/bicos/" + sumiu + "/contestar")).content(contestacao)).andExpect(status().isConflict());
-        jdbc.sql("UPDATE bico SET data = current_date - 1 WHERE id = ?").param(java.util.UUID.fromString(sumiu)).update();
+        // "ontem" no fuso da API (São Paulo), não no do banco: entre 21h e 0h de Brasília o UTC já é o dia seguinte
+        var ontem = java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).minusDays(1);
+        jdbc.sql("UPDATE bico SET data = ? WHERE id = ?").params(ontem, java.util.UUID.fromString(sumiu)).update();
         mvc.perform(com(forn, get("/api/v1/bicos/" + sumiu)))
                 .andExpect(jsonPath("$.acoes").value(org.hamcrest.Matchers.contains("contestar")));
         mvc.perform(com(forn, post("/api/v1/bicos/" + sumiu + "/contestar"))
