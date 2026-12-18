@@ -10,7 +10,7 @@ const EMPRESA = {
   razaoSocial: "WLFS SERVICOS EM TECNOLOGIA DA INFORMACAO LTDA",
   cnpj: "15.486.295/0001-25",
   emailPrivacidade: "contato@bikinho.com.br",
-  foro: "[CIDADE/UF]",
+  foro: "São Paulo/SP",
   versao: "4 de dezembro de 2026",
 };
 
