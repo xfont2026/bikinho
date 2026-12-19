@@ -45,14 +45,17 @@ services:
       BIKINHO_PUSH_SENDER: ${BIKINHO_PUSH_SENDER:-expo}
       BIKINHO_PAGAMENTO_PROVEDOR: ${BIKINHO_PAGAMENTO_PROVEDOR:-mercadopago}
       BIKINHO_MP_MODO: ${BIKINHO_MP_MODO:-retencao}
-      # Fotos e certificados no Cloudflare R2 (bucket privado). As chaves BIKINHO_R2_* vêm do .env; sem elas a API
-      # sobe normalmente e só o envio de fotos responde "ainda não disponível".
-      BIKINHO_ARMAZENAMENTO: r2
+      # Fotos e certificados no disco do próprio servidor (volume "arquivos"), enquanto forem poucos.
+      # Para passar ao Cloudflare R2: BIKINHO_ARMAZENAMENTO=r2 e as chaves BIKINHO_R2_* no .env (ver README).
+      BIKINHO_ARMAZENAMENTO: ${BIKINHO_ARMAZENAMENTO:-disco}
+      BIKINHO_ARQUIVOS_PASTA: /dados/arquivos
       BIKINHO_CORS_ORIGENS: https://${BIKINHO_DOMINIO:?defina BIKINHO_DOMINIO no .env}
       BIKINHO_RETORNO_PORTAL: https://${BIKINHO_DOMINIO}/perfil
       # Têm de ser idênticas às cadastradas na aplicação do Mercado Pago.
       BIKINHO_MP_REDIRECT_URI: https://${BIKINHO_DOMINIO}/api/v1/pagamentos/conexao/retorno
       BIKINHO_MP_NOTIFICATION_URL: https://${BIKINHO_DOMINIO}/api/v1/webhooks/pagamentos/mercadopago
+    volumes:
+      - arquivos:/dados
     logging: *log
 
   caddy:
@@ -77,3 +80,5 @@ volumes:
   pgdata:
   caddy_data:
   caddy_config:
+  # fotos de perfil, portfólio e certificados (entra no backup junto com o banco)
+  arquivos:
