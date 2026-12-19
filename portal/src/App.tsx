@@ -10,7 +10,7 @@ import { AdminUsuarios } from "./paginas/AdminUsuarios";
 import { BicosPerto } from "./paginas/BicosPerto";
 import { Cadastro } from "./paginas/Cadastro";
 import { Conta } from "./paginas/Conta";
-import { Entrada, EntrarParaContinuar } from "./paginas/Entrada";
+import { Entrada, EntrarParaContinuar, PaginaEntrar } from "./paginas/Entrada";
 import { Legal } from "./paginas/Legal";
 import { MeusBicos } from "./paginas/MeusBicos";
 import { MeusTrabalhos } from "./paginas/MeusTrabalhos";
@@ -28,7 +28,11 @@ export function App() {
   if (pathname === "/termos" || pathname === "/privacidade") return <Legal />;
   if (carregando) return <main><Carregando /></main>;
   // Sem sessão: a página inicial só na raiz; numa URL privada, entrar e voltar para ela.
-  if (!me) return pathname === "/" ? <Entrada /> : <EntrarParaContinuar expirou={expirou} />;
+  if (!me) {
+    if (pathname === "/") return <Entrada />;
+    if (pathname === "/entrar") return <PaginaEntrar />;
+    return <EntrarParaContinuar expirou={expirou} />;
+  }
   if (!me.cadastroCompleto) return <Routes><Route path="*" element={<Cadastro />} /></Routes>;
 
   const tipo = me.tipo!;
