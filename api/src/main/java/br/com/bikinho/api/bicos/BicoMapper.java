@@ -67,6 +67,7 @@ class BicoMapper {
             return null;
         }
         Usuario u = usuarios.findById(id).orElseThrow();
-        return new BicoDto.Pessoa(u.getId(), u.getNome(), contato ? u.getTelefone() : null);
+        UUID foto = jdbc.sql("SELECT id FROM arquivo WHERE dono_id = ? AND tipo = 'FOTO'").param(id).query(UUID.class).optional().orElse(null);
+        return new BicoDto.Pessoa(u.getId(), u.getNome(), contato ? u.getTelefone() : null, foto);
     }
 }

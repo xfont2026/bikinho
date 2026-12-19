@@ -3,24 +3,28 @@ package br.com.bikinho.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Ciclo completo do MVP contra um PostGIS real: cadastro, match por raio, aceite, pagamento, conclusão, confirmação. */
-@SpringBootTest(properties = {"bikinho.otp.sender=teste", "bikinho.push.sender=teste", "bikinho.push.silencio-padrao=", "bikinho.limites.auth-por-minuto=0", "bikinho.limites.geral-por-minuto=0", "bikinho.admin-telefones=11900000000", "bikinho.geo.geocoder=nenhum"})
+@SpringBootTest(properties = {"bikinho.otp.sender=teste", "bikinho.push.sender=teste", "bikinho.push.silencio-padrao=", "bikinho.limites.auth-por-minuto=0", "bikinho.limites.geral-por-minuto=0", "bikinho.admin-telefones=11900000000", "bikinho.geo.geocoder=nenhum", "bikinho.arquivos.pasta=target/arquivos-teste"})
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, OtpCapturado.class, PushCapturado.class})
 class FluxoBicoTests {
@@ -119,6 +123,132 @@ class FluxoBicoTests {
         // categoria ganha grupo pelo admin e o catálogo público acompanha
         mvc.perform(com(admin, get("/api/v1/admin/categorias")))
                 .andExpect(jsonPath("$[?(@.id == 'eletrica')].grupo").value("Construção e manutenção"));
+    }
+
+    @Test
+    void perfilProfissionalComFotosCertificadosEDisponibilidade() throws Exception {
+        String forn = cadastrar("11988881031", "FORNECEDOR", "Casa da Ana");
+        String joao = cadastrar("11966665577", "PRESTADOR", "João da Silva Pereira");
+        String rafa = cadastrar("11966665578", "PRESTADOR", "Rafa Souza");
+        String admin = entrar("11900000000").accessToken;
+        UUID joaoId = jdbc.sql("SELECT id FROM usuario WHERE nome = 'João da Silva Pereira'").query(UUID.class).single();
+        UUID fornId = jdbc.sql("SELECT id FROM usuario WHERE nome = 'Casa da Ana'").query(UUID.class).single();
+        definirArea(joao, SAUDE, 8);
+        definirArea(rafa, SAUDE, 8);
+
+        // sem nada preenchido: vazio e disponível
+        mvc.perform(com(joao, get("/api/v1/prestadores/me")))
+                .andExpect(jsonPath("$.profissional.disponivel").value(true))
+                .andExpect(jsonPath("$.profissional.foto").doesNotExist())
+                .andExpect(jsonPath("$.profissional.portfolio.length()").value(0));
+        mvc.perform(com(joao, put("/api/v1/prestadores/me/apresentacao"))
+                        .content("{\"apresentacao\":\"  Eletricista há 10 anos, NR-10.  \",\"anosExperiencia\":10}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.apresentacao").value("Eletricista há 10 anos, NR-10."));
+        mvc.perform(com(joao, put("/api/v1/prestadores/me/apresentacao")).content("{\"anosExperiencia\":99}"))
+                .andExpect(status().is4xxClientError());
+        mvc.perform(com(forn, put("/api/v1/prestadores/me/apresentacao")).content("{\"anosExperiencia\":1}"))
+                .andExpect(status().isForbidden());
+
+        // foto: chega com EXIF (GPS), sai reduzida e sem metadado nenhum
+        byte[] comGps = jpegComExif(1200, 900);
+        String foto = JsonPath.read(mvc.perform(enviar(joao, HttpMethod.PUT, "/api/v1/prestadores/me/foto", comGps, null))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.largura").value(800)).andExpect(jsonPath("$.altura").value(600))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        byte[] servida = mvc.perform(get("/api/v1/arquivos/" + foto)).andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(new String(servida, java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain("Exif").doesNotContain("GPS-SECRETO");
+        // trocar a foto apaga a anterior
+        String foto2 = JsonPath.read(mvc.perform(enviar(joao, HttpMethod.PUT, "/api/v1/prestadores/me/foto", png(300, 300), null))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
+        mvc.perform(get("/api/v1/arquivos/" + foto)).andExpect(status().isNotFound());
+        mvc.perform(enviar(joao, HttpMethod.PUT, "/api/v1/prestadores/me/foto", "<svg onload=alert(1)>".getBytes(), null))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.codigo").value("imagem_invalida"));
+        // PDF não serve de foto
+        mvc.perform(enviar(joao, HttpMethod.POST, "/api/v1/prestadores/me/portfolio", "%PDF-1.4 teste".getBytes(), null))
+                .andExpect(status().isUnprocessableEntity());
+
+        mvc.perform(enviar(joao, HttpMethod.POST, "/api/v1/prestadores/me/portfolio", png(2400, 1200), "Quadro de luz novo"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.largura").value(1600)).andExpect(jsonPath("$.titulo").value("Quadro de luz novo"));
+        String cert = JsonPath.read(mvc.perform(enviar(joao, HttpMethod.POST, "/api/v1/prestadores/me/certificados", "%PDF-1.4 curso".getBytes(), "NR-10 Senai"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.conteudoTipo").value("application/pdf"))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        mvc.perform(enviar(joao, HttpMethod.POST, "/api/v1/prestadores/me/certificados", "%PDF-1.4 curso".getBytes(), null))
+                .andExpect(status().is4xxClientError());
+
+        // certificado: só o dono e o admin abrem; os outros nem sabem que existe
+        mvc.perform(get("/api/v1/arquivos/" + cert)).andExpect(status().isNotFound());
+        mvc.perform(com(forn, get("/api/v1/arquivos/" + cert))).andExpect(status().isNotFound());
+        mvc.perform(com(joao, get("/api/v1/arquivos/" + cert))).andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/pdf"))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment")));
+        mvc.perform(com(admin, get("/api/v1/arquivos/" + cert))).andExpect(status().isOk());
+
+        // perfil para quem contrata: nome curto, sem telefone, certificado só com o título e "não conferido"
+        mvc.perform(com(forn, get("/api/v1/prestadores/" + joaoId))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("João P."))
+                .andExpect(jsonPath("$.foto").value(foto2))
+                .andExpect(jsonPath("$.anosExperiencia").value(10))
+                .andExpect(jsonPath("$.portfolio.length()").value(1))
+                .andExpect(jsonPath("$.certificados[0].titulo").value("NR-10 Senai"))
+                .andExpect(jsonPath("$.certificados[0].conferido").value(false))
+                .andExpect(jsonPath("$.certificados[0].id").doesNotExist())
+                .andExpect(jsonPath("$.telefone").doesNotExist());
+        mvc.perform(get("/api/v1/prestadores/" + joaoId)).andExpect(status().isUnauthorized());
+        mvc.perform(com(joao, get("/api/v1/prestadores/" + fornId))).andExpect(status().isNotFound());
+
+        // sem agenda: não recebe aviso de bico novo; quem está disponível recebe
+        mvc.perform(com(joao, put("/api/v1/prestadores/me/disponibilidade")).content("{\"disponivel\":false}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.disponivel").value(false));
+        registrarAparelho(joao, "ExponentPushToken[joaoAAAAAAAAAAAA]");
+        registrarAparelho(rafa, "ExponentPushToken[rafaBBBBBBBBBBBB]");
+        mvc.perform(com(forn, post("/api/v1/bicos")).content(novoBico())).andExpect(status().isCreated());
+        esperar(() -> push.para("ExponentPushToken[rafaBBBBBBBBBBBB]").size() == 1);
+        assertThat(push.para("ExponentPushToken[joaoAAAAAAAAAAAA]")).isEmpty();
+        mvc.perform(com(forn, get("/api/v1/prestadores/" + joaoId))).andExpect(jsonPath("$.disponivel").value(false));
+
+        // exportação LGPD lista os arquivos; exclusão da conta apaga tudo, inclusive do armazenamento
+        mvc.perform(com(joao, get("/api/v1/me/dados"))).andExpect(jsonPath("$.arquivos.length()").value(3));
+        String chave = jdbc.sql("SELECT chave FROM arquivo WHERE id = ?").param(UUID.fromString(cert)).query(String.class).single();
+        assertThat(java.nio.file.Files.exists(java.nio.file.Path.of("target/arquivos-teste", chave))).isTrue();
+        mvc.perform(com(joao, delete("/api/v1/me"))).andExpect(status().is2xxSuccessful());
+        assertThat(jdbc.sql("SELECT count(*) FROM arquivo WHERE dono_id = ?").param(joaoId).query(Integer.class).single()).isZero();
+        assertThat(java.nio.file.Files.exists(java.nio.file.Path.of("target/arquivos-teste", chave))).isFalse();
+        mvc.perform(get("/api/v1/arquivos/" + foto2)).andExpect(status().isNotFound());
+    }
+
+    org.springframework.test.web.servlet.RequestBuilder enviar(String token, HttpMethod metodo, String url, byte[] dados, String titulo) {
+        var b = multipart(metodo, url).file(new org.springframework.mock.web.MockMultipartFile("arquivo", "arquivo", "application/octet-stream", dados));
+        if (titulo != null) b.param("titulo", titulo);
+        return b.header("Authorization", "Bearer " + token);
+    }
+
+    static byte[] png(int w, int h) throws Exception {
+        var img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var g = img.createGraphics();
+        g.setColor(java.awt.Color.BLUE);
+        g.fillRect(0, 0, w / 2, h);
+        g.dispose();
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", out);
+        return out.toByteArray();
+    }
+
+    /** JPEG com um segmento EXIF (APP1) logo depois do SOI, como sai de um celular com localização ligada. */
+    static byte[] jpegComExif(int w, int h) throws Exception {
+        var img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "jpeg", out);
+        byte[] jpeg = out.toByteArray();
+        byte[] carga = "Exif\0\0GPS-SECRETO -23.589,-46.634".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+        var r = new java.io.ByteArrayOutputStream();
+        r.write(jpeg, 0, 2);
+        r.write(new byte[] {(byte) 0xFF, (byte) 0xE1, (byte) ((carga.length + 2) >> 8), (byte) (carga.length + 2)});
+        r.write(carga);
+        r.write(jpeg, 2, jpeg.length - 2);
+        return r.toByteArray();
     }
 
     @Test

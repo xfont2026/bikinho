@@ -12,6 +12,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  # Fotos chegam já reduzidas pelo navegador; certificado em PDF até 5 MB.
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 9MB
   threads:
     virtual:
       enabled: true
@@ -108,6 +113,17 @@ bikinho:
     google-key: ${BIKINHO_GEO_GOOGLE_KEY:}
     # O Nominatim público exige um User-Agent que identifique a aplicação (de preferência com um contato do Bikinho).
     user-agent: ${BIKINHO_GEO_USER_AGENT:Bikinho/1.0}
+  # Fotos de perfil, portfólio e certificados. "disco" (desenvolvimento) ou "r2" (Cloudflare R2, produção).
+  arquivos:
+    armazenamento: ${BIKINHO_ARMAZENAMENTO:disco}
+    pasta: ${BIKINHO_ARQUIVOS_PASTA:./dados/arquivos}
+    r2:
+      account-id: ${BIKINHO_R2_ACCOUNT_ID:}
+      # Só para outro S3 (ex.: MinIO). No R2 o endpoint sai do account-id.
+      endpoint: ${BIKINHO_R2_ENDPOINT:}
+      access-key-id: ${BIKINHO_R2_ACCESS_KEY_ID:}
+      secret-access-key: ${BIKINHO_R2_SECRET_ACCESS_KEY:}
+      bucket: ${BIKINHO_R2_BUCKET:bikinho-arquivos}
   # Chave que cifra segredos no banco (tokens do Mercado Pago). Em produção: valor aleatório longo, nunca muda.
   cripto:
     chave: ${BIKINHO_CRIPTO_CHAVE:dev-chave-troque-em-producao}

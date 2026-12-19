@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { Bico, TipoUsuario } from "@bikinho/api-client";
-import { api, dados } from "../api";
+import { Link } from "react-router";
+import { api, dados, urlArquivo } from "../api";
 import { data, dataHora, km, MOTIVO_CONTESTACAO, plural, reais, ROTULO_STATUS, telefone } from "../formato";
 import { ErroApi } from "@bikinho/api-client";
 import { mensagemDeErro } from "./Erro";
@@ -120,7 +121,12 @@ export function BicoCard({ bico, perfil }: { bico: Bico; perfil: TipoUsuario }) 
       {(bico.fornecedor || bico.prestador || bico.nota != null) && (
         <div className="meta fraca">
           {perfil !== "FORNECEDOR" && bico.fornecedor && <span>Por {bico.fornecedor.nome}</span>}
-          {perfil !== "PRESTADOR" && bico.prestador && <span>Prestador: {bico.prestador.nome}</span>}
+          {perfil !== "PRESTADOR" && bico.prestador && (
+            <Link className="pessoa-link" to={`/prestadores/${bico.prestador.id}`}>
+              <span className="avatar mini">{bico.prestador.foto ? <img src={urlArquivo(bico.prestador.foto)} alt="" /> : bico.prestador.nome?.[0]}</span>
+              {bico.prestador.nome} <u>ver perfil</u>
+            </Link>
+          )}
           {bico.nota != null && <span>★ {bico.nota}/5</span>}
         </div>
       )}

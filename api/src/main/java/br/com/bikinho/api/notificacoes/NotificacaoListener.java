@@ -129,14 +129,18 @@ class NotificacaoListener {
         }
     }
 
-    /** Bico novo: avisa quem tem a habilidade, ou quem ainda não marcou nenhuma (para não perder nada), respeitando silêncio e intervalo. */
+    /** Bico novo: avisa quem está disponível e tem a habilidade, ou quem ainda não marcou nenhuma (para não perder nada), respeitando silêncio e intervalo. */
     private void avisarPrestadoresNoRaio(Bico b, String recebe) {
         var noRaio = match.prestadoresNoRaio(b.getLat(), b.getLng(), b.getCategoriaId());
         if (noRaio.isEmpty()) return;
+        Set<UUID> semAgenda = Set.copyOf(jdbc.sql("SELECT usuario_id FROM prestador_perfil WHERE NOT disponivel AND usuario_id IN (:u)")
+                .param("u", noRaio.stream().map(MatchService.PrestadorNoRaio::prestadorId).toList())
+                .query(UUID.class).list());
         Set<UUID> comHabilidades = Set.copyOf(jdbc.sql("SELECT DISTINCT usuario_id FROM prestador_habilidade WHERE usuario_id IN (:u)")
                 .param("u", noRaio.stream().map(MatchService.PrestadorNoRaio::prestadorId).toList())
                 .query(UUID.class).list());
         for (var p : noRaio) {
+            if (semAgenda.contains(p.prestadorId())) continue;
             if (!p.temHabilidade() && comHabilidades.contains(p.prestadorId())) continue;
             avisos.bicoNovo(p.prestadorId(), b.getId(), b.getTitulo(), recebe, p.distanciaKm());
         }

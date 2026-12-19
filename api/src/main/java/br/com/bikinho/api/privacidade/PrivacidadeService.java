@@ -1,5 +1,7 @@
 package br.com.bikinho.api.privacidade;
 
+import br.com.bikinho.api.arquivos.ArquivoService;
+
 import br.com.bikinho.api.bicos.BicoService;
 import br.com.bikinho.api.comum.ApiException;
 import br.com.bikinho.api.contas.TipoUsuario;
@@ -26,8 +28,10 @@ public class PrivacidadeService {
     private final UsuarioRepository usuarios;
     private final BicoService bicos;
     private final JdbcClient jdbc;
+    private final ArquivoService arquivos;
 
-    PrivacidadeService(UsuarioRepository usuarios, BicoService bicos, JdbcClient jdbc) {
+    PrivacidadeService(UsuarioRepository usuarios, BicoService bicos, JdbcClient jdbc, ArquivoService arquivos) {
+        this.arquivos = arquivos;
         this.usuarios = usuarios;
         this.bicos = bicos;
         this.jdbc = jdbc;
@@ -50,6 +54,9 @@ public class PrivacidadeService {
         conta.put("termosVersao", u.getTermosVersao());
         dados.put("conta", conta);
         dados.put("areaDeAtendimento", lista("SELECT bairro, cidade, lat, lng, raio_km FROM prestador_area WHERE usuario_id = :u", id));
+        dados.put("perfilProfissional", lista("SELECT apresentacao, anos_experiencia, disponivel, atualizado_em FROM prestador_perfil WHERE usuario_id = :u", id));
+        dados.put("profissoes", lista("SELECT profissao_id FROM prestador_profissao WHERE usuario_id = :u", id));
+        dados.put("arquivos", lista("SELECT id, tipo, conteudo_tipo, tamanho, titulo, criado_em FROM arquivo WHERE dono_id = :u ORDER BY tipo, ordem", id));
         dados.put("habilidades", lista("SELECT categoria_id FROM prestador_habilidade WHERE usuario_id = :u", id));
         dados.put("bicos", lista("""
                 SELECT id, CASE WHEN fornecedor_id = :u THEN 'contratante' ELSE 'prestador' END AS papel, titulo, descricao,
@@ -90,6 +97,7 @@ public class PrivacidadeService {
         jdbc.sql("SELECT id FROM bico WHERE fornecedor_id = :u AND status = 'ABERTO'").param("u", id).query(UUID.class).list()
                 .forEach(b -> bicos.cancelar(id, b));
 
+        arquivos.apagarTudo(id);
         String telefone = u.getTelefone();
         for (String sql : List.of(
                 "DELETE FROM refresh_token WHERE usuario_id = :u",
@@ -97,6 +105,8 @@ public class PrivacidadeService {
                 "DELETE FROM aviso_pendente WHERE usuario_id = :u",
                 "DELETE FROM preferencia_aviso WHERE usuario_id = :u",
                 "DELETE FROM prestador_habilidade WHERE usuario_id = :u",
+                "DELETE FROM prestador_profissao WHERE usuario_id = :u",
+                "DELETE FROM prestador_perfil WHERE usuario_id = :u",
                 "DELETE FROM prestador_area WHERE usuario_id = :u",
                 "DELETE FROM oauth_estado WHERE usuario_id = :u",
                 "DELETE FROM conta_recebimento WHERE usuario_id = :u",

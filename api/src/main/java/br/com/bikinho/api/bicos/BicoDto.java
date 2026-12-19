@@ -25,7 +25,8 @@ public record BicoDto(
     /** Nulo quando o bico foi publicado só com a categoria. */
     public record ProfissaoResumo(String id, String nome) {}
 
-    public record Pessoa(UUID id, String nome, String telefone) {}
+    /** foto: id do arquivo da foto de perfil (GET /arquivos/{id}), ou nulo. */
+    public record Pessoa(UUID id, String nome, String telefone, UUID foto) {}
 
     /** Só para as partes e o suporte. "decisao": LIBERADO ou ESTORNADO, depois que o suporte decide. */
     public record Contestacao(String motivo, String descricao, Instant criadaEm, String resposta, Instant respondidaEm,

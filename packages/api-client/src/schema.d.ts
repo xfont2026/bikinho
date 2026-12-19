@@ -36,6 +36,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/prestadores/me/foto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["foto"];
+        post?: never;
+        delete: operations["apagarFoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prestadores/me/disponibilidade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["disponibilidade"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/prestadores/me/area": {
         parameters: {
             query?: never;
@@ -45,6 +77,22 @@ export interface paths {
         };
         get?: never;
         put: operations["area"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prestadores/me/apresentacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["apresentacao"];
         post?: never;
         delete?: never;
         options?: never;
@@ -174,6 +222,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["conectar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prestadores/me/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["portfolio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prestadores/me/certificados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["certificado"];
         delete?: never;
         options?: never;
         head?: never;
@@ -548,7 +628,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/prestadores/me": {
+    "/api/v1/prestadores/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -556,6 +636,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["perfil"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prestadores/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["perfil_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -724,6 +820,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/arquivos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["arquivo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/usuarios": {
         parameters: {
             query?: never;
@@ -772,6 +884,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/prestadores/me/arquivos/{arquivoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["apagarArquivo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -781,6 +909,32 @@ export interface components {
         };
         PedidoHabilidades: {
             categorias: string[];
+        };
+        ArquivoInfo: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            tipo?: "FOTO" | "PORTFOLIO" | "CERTIFICADO";
+            conteudoTipo?: string;
+            /** Format: int32 */
+            largura?: number;
+            /** Format: int32 */
+            altura?: number;
+            titulo?: string;
+            /** Format: date-time */
+            criadoEm?: string;
+        };
+        PedidoDisponivel: {
+            disponivel: boolean;
+        };
+        PerfilProfissional: {
+            apresentacao?: string;
+            /** Format: int32 */
+            anosExperiencia?: number;
+            disponivel?: boolean;
+            foto?: components["schemas"]["ArquivoInfo"];
+            portfolio?: components["schemas"]["ArquivoInfo"][];
+            certificados?: components["schemas"]["ArquivoInfo"][];
         };
         PedidoArea: {
             /** Format: double */
@@ -801,6 +955,11 @@ export interface components {
             cep?: string;
             bairro?: string;
             cidade?: string;
+        };
+        PedidoApresentacao: {
+            apresentacao?: string;
+            /** Format: int32 */
+            anosExperiencia?: number;
         };
         PedidoDados: {
             nome: string;
@@ -1008,6 +1167,8 @@ export interface components {
             id?: string;
             nome?: string;
             telefone?: string;
+            /** Format: uuid */
+            foto?: string;
         };
         ProfissaoResumo: {
             id?: string;
@@ -1080,17 +1241,52 @@ export interface components {
             nome?: string;
             categoriaId?: string;
         };
-        PerfilPrestadorDto: {
-            area?: components["schemas"]["AreaDto"];
-            habilidades?: string[];
+        AvaliacaoPublica: {
+            /** Format: int32 */
+            nota?: number;
+            comentario?: string;
+            /** Format: date-time */
+            quando?: string;
+        };
+        CertificadoPublico: {
+            titulo?: string;
+            /** Format: date-time */
+            enviadoEm?: string;
+            conferido?: boolean;
+        };
+        PerfilPublico: {
+            /** Format: uuid */
+            id?: string;
+            nome?: string;
+            /** Format: uuid */
+            foto?: string;
+            apresentacao?: string;
+            /** Format: int32 */
+            anosExperiencia?: number;
+            disponivel?: boolean;
             profissoes?: string[];
+            cidade?: string;
             reputacao?: components["schemas"]["Reputacao"];
+            /** Format: int32 */
+            bicosConcluidos?: number;
+            /** Format: date-time */
+            membroDesde?: string;
+            portfolio?: components["schemas"]["ArquivoInfo"][];
+            certificados?: components["schemas"]["CertificadoPublico"][];
+            avaliacoes?: components["schemas"]["AvaliacaoPublica"][];
         };
         Reputacao: {
             /** Format: double */
             media?: number;
             /** Format: int32 */
             avaliacoes?: number;
+        };
+        PerfilPrestadorDto: {
+            area?: components["schemas"]["AreaDto"];
+            habilidades?: string[];
+            profissoes?: string[];
+            reputacao?: components["schemas"]["Reputacao"];
+            profissional?: components["schemas"]["PerfilProfissional"];
         };
         Situacao: {
             exigido?: boolean;
@@ -1269,6 +1465,75 @@ export interface operations {
             };
         };
     };
+    foto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    arquivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArquivoInfo"];
+                };
+            };
+        };
+    };
+    apagarFoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    disponibilidade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDisponivel"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PerfilProfissional"];
+                };
+            };
+        };
+    };
     area: {
         parameters: {
             query?: never;
@@ -1289,6 +1554,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AreaDto"];
+                };
+            };
+        };
+    };
+    apresentacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoApresentacao"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PerfilProfissional"];
                 };
             };
         };
@@ -1565,6 +1854,64 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UrlConexao"];
+                };
+            };
+        };
+    };
+    portfolio: {
+        parameters: {
+            query?: {
+                titulo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    arquivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArquivoInfo"];
+                };
+            };
+        };
+    };
+    certificado: {
+        parameters: {
+            query: {
+                titulo: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    arquivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArquivoInfo"];
                 };
             };
         };
@@ -2171,6 +2518,28 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PerfilPublico"];
+                };
+            };
+        };
+    };
+    perfil_1: {
+        parameters: {
+            query?: never;
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2424,6 +2793,28 @@ export interface operations {
             };
         };
     };
+    arquivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     usuarios: {
         parameters: {
             query?: never;
@@ -2483,6 +2874,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["BicoAdminDto"][];
                 };
+            };
+        };
+    };
+    apagarArquivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                arquivoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

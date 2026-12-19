@@ -83,6 +83,85 @@
                 }
             }
         },
+        "/api/v1/prestadores/me/foto": {
+            "put": {
+                "tags": [
+                    "prestador-controller"
+                ],
+                "operationId": "foto",
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "arquivo": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "required": [
+                                    "arquivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArquivoInfo"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "prestador-controller"
+                ],
+                "operationId": "apagarFoto",
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/v1/prestadores/me/disponibilidade": {
+            "put": {
+                "tags": [
+                    "prestador-controller"
+                ],
+                "operationId": "disponibilidade",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoDisponivel"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PerfilProfissional"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/prestadores/me/area": {
             "put": {
                 "tags": [
@@ -106,6 +185,36 @@
                             "*/*": {
                                 "schema": {
                                     "$ref": "#/components/schemas/AreaDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/prestadores/me/apresentacao": {
+            "put": {
+                "tags": [
+                    "prestador-controller"
+                ],
+                "operationId": "apresentacao",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PedidoApresentacao"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PerfilProfissional"
                                 }
                             }
                         }
@@ -449,6 +558,106 @@
                             "*/*": {
                                 "schema": {
                                     "$ref": "#/components/schemas/UrlConexao"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/prestadores/me/portfolio": {
+            "post": {
+                "tags": [
+                    "prestador-controller"
+                ],
+                "operationId": "portfolio",
+                "parameters": [
+                    {
+                        "name": "titulo",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 80,
+                            "minLength": 0
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "arquivo": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "required": [
+                                    "arquivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArquivoInfo"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/prestadores/me/certificados": {
+            "post": {
+                "tags": [
+                    "prestador-controller"
+                ],
+                "operationId": "certificado",
+                "parameters": [
+                    {
+                        "name": "titulo",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 80,
+                            "minLength": 0
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "arquivo": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "required": [
+                                    "arquivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArquivoInfo"
                                 }
                             }
                         }
@@ -1244,12 +1453,43 @@
                 }
             }
         },
+        "/api/v1/prestadores/{id}": {
+            "get": {
+                "tags": [
+                    "perfil-publico-controller"
+                ],
+                "operationId": "perfil",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PerfilPublico"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/prestadores/me": {
             "get": {
                 "tags": [
                     "prestador-controller"
                 ],
-                "operationId": "perfil",
+                "operationId": "perfil_1",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1599,6 +1839,38 @@
                 }
             }
         },
+        "/api/v1/arquivos/{id}": {
+            "get": {
+                "tags": [
+                    "arquivo-controller"
+                ],
+                "operationId": "arquivo",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "byte"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/usuarios": {
             "get": {
                 "tags": [
@@ -1675,6 +1947,30 @@
                     }
                 }
             }
+        },
+        "/api/v1/prestadores/me/arquivos/{arquivoId}": {
+            "delete": {
+                "tags": [
+                    "prestador-controller"
+                ],
+                "operationId": "apagarArquivo",
+                "parameters": [
+                    {
+                        "name": "arquivoId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -1708,6 +2004,82 @@
                 "required": [
                     "categorias"
                 ]
+            },
+            "ArquivoInfo": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "tipo": {
+                        "type": "string",
+                        "enum": [
+                            "FOTO",
+                            "PORTFOLIO",
+                            "CERTIFICADO"
+                        ]
+                    },
+                    "conteudoTipo": {
+                        "type": "string"
+                    },
+                    "largura": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "altura": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "titulo": {
+                        "type": "string"
+                    },
+                    "criadoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "PedidoDisponivel": {
+                "type": "object",
+                "properties": {
+                    "disponivel": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "disponivel"
+                ]
+            },
+            "PerfilProfissional": {
+                "type": "object",
+                "properties": {
+                    "apresentacao": {
+                        "type": "string"
+                    },
+                    "anosExperiencia": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "disponivel": {
+                        "type": "boolean"
+                    },
+                    "foto": {
+                        "$ref": "#/components/schemas/ArquivoInfo"
+                    },
+                    "portfolio": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ArquivoInfo"
+                        }
+                    },
+                    "certificados": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ArquivoInfo"
+                        }
+                    }
+                }
             },
             "PedidoArea": {
                 "type": "object",
@@ -1772,6 +2144,22 @@
                     },
                     "cidade": {
                         "type": "string"
+                    }
+                }
+            },
+            "PedidoApresentacao": {
+                "type": "object",
+                "properties": {
+                    "apresentacao": {
+                        "type": "string",
+                        "maxLength": 600,
+                        "minLength": 0
+                    },
+                    "anosExperiencia": {
+                        "type": "integer",
+                        "format": "int32",
+                        "maximum": 60,
+                        "minimum": 0
                     }
                 }
             },
@@ -2419,6 +2807,10 @@
                     },
                     "telefone": {
                         "type": "string"
+                    },
+                    "foto": {
+                        "type": "string",
+                        "format": "uuid"
                     }
                 }
             },
@@ -2648,6 +3040,114 @@
                     }
                 }
             },
+            "AvaliacaoPublica": {
+                "type": "object",
+                "properties": {
+                    "nota": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "comentario": {
+                        "type": "string"
+                    },
+                    "quando": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "CertificadoPublico": {
+                "type": "object",
+                "properties": {
+                    "titulo": {
+                        "type": "string"
+                    },
+                    "enviadoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "conferido": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "PerfilPublico": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "foto": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "apresentacao": {
+                        "type": "string"
+                    },
+                    "anosExperiencia": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "disponivel": {
+                        "type": "boolean"
+                    },
+                    "profissoes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "cidade": {
+                        "type": "string"
+                    },
+                    "reputacao": {
+                        "$ref": "#/components/schemas/Reputacao"
+                    },
+                    "bicosConcluidos": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "membroDesde": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "portfolio": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ArquivoInfo"
+                        }
+                    },
+                    "certificados": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CertificadoPublico"
+                        }
+                    },
+                    "avaliacoes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AvaliacaoPublica"
+                        }
+                    }
+                }
+            },
+            "Reputacao": {
+                "type": "object",
+                "properties": {
+                    "media": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "avaliacoes": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                }
+            },
             "PerfilPrestadorDto": {
                 "type": "object",
                 "properties": {
@@ -2668,19 +3168,9 @@
                     },
                     "reputacao": {
                         "$ref": "#/components/schemas/Reputacao"
-                    }
-                }
-            },
-            "Reputacao": {
-                "type": "object",
-                "properties": {
-                    "media": {
-                        "type": "number",
-                        "format": "double"
                     },
-                    "avaliacoes": {
-                        "type": "integer",
-                        "format": "int32"
+                    "profissional": {
+                        "$ref": "#/components/schemas/PerfilProfissional"
                     }
                 }
             },
