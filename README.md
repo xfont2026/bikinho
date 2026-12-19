@@ -169,16 +169,20 @@ foto). Toda imagem é regravada pela API em JPEG, o que tira o EXIF (localizaç�
 guarda só a chave; os bytes ficam no armazenamento:
 
 - **Local:** `BIKINHO_ARMAZENAMENTO=disco` (padrão), pasta `/dados/arquivos` no volume `arquivos` do compose.
-- **Produção:** Cloudflare R2, bucket **privado**. Nada sai direto do R2: tudo passa por `GET /api/v1/arquivos/{id}`.
-  Foto e portfólio saem para quem tem o id; certificado só para o dono e o admin.
+- **Produção (hoje):** também no disco, no volume `arquivos` do `infra/prod`. Entra no backup:
+  `docker run --rm -v bikinho-prod_arquivos:/d -v ~/backups:/b alpine tar czf /b/arquivos-$(date +%Y%m%d).tgz -C /d .`
+- **Quando crescer:** Cloudflare R2, bucket **privado**.
 
-Para ligar o R2:
+Em qualquer caso nada sai direto do armazenamento: tudo passa por `GET /api/v1/arquivos/{id}`. Foto e portfólio saem
+para quem tem o id; certificado só para o dono e o admin.
+
+Para passar ao R2 (`BIKINHO_ARMAZENAMENTO=r2` no `.env`, e copiar os arquivos do volume para o bucket):
 1. No painel da Cloudflare, **R2 > Create bucket**: nome `bikinho-arquivos`, sem acesso público.
 2. **R2 > Manage API tokens > Create API token**: permissão *Object Read & Write*, só nesse bucket.
 3. No servidor, preencha no `infra/prod/.env`: `BIKINHO_R2_ACCOUNT_ID`, `BIKINHO_R2_ACCESS_KEY_ID`,
    `BIKINHO_R2_SECRET_ACCESS_KEY` (e `BIKINHO_R2_BUCKET`, se o nome for outro). Depois recrie a API.
 
-Sem essas chaves a API sobe normalmente: só o envio de fotos responde "ainda não disponível" (503).
+Com `r2` e sem essas chaves a API sobe normalmente: só o envio de fotos responde "ainda não disponível" (503).
 
 ## Endereço por CEP
 
