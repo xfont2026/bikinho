@@ -45,6 +45,9 @@ services:
       BIKINHO_PUSH_SENDER: ${BIKINHO_PUSH_SENDER:-expo}
       BIKINHO_PAGAMENTO_PROVEDOR: ${BIKINHO_PAGAMENTO_PROVEDOR:-mercadopago}
       BIKINHO_MP_MODO: ${BIKINHO_MP_MODO:-retencao}
+      # Fotos e certificados no Cloudflare R2 (bucket privado). As chaves BIKINHO_R2_* vêm do .env; sem elas a API
+      # sobe normalmente e só o envio de fotos responde "ainda não disponível".
+      BIKINHO_ARMAZENAMENTO: r2
       BIKINHO_CORS_ORIGENS: https://${BIKINHO_DOMINIO:?defina BIKINHO_DOMINIO no .env}
       BIKINHO_RETORNO_PORTAL: https://${BIKINHO_DOMINIO}/perfil
       # Têm de ser idênticas às cadastradas na aplicação do Mercado Pago.

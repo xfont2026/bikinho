@@ -50,8 +50,18 @@ services:
       BIKINHO_PUSH_SENDER: ${BIKINHO_PUSH_SENDER:-expo}  # só envia para aparelhos que registraram token pelo app
       BIKINHO_PUSH_INTERVALO: ${BIKINHO_PUSH_INTERVALO:-15m}
       BIKINHO_PUSH_SILENCIO_PADRAO: ${BIKINHO_PUSH_SILENCIO_PADRAO-22-7}
+      # Fotos e certificados no disco do container (volume). Para testar o R2: BIKINHO_ARMAZENAMENTO=r2 e as BIKINHO_R2_*.
+      BIKINHO_ARMAZENAMENTO: ${BIKINHO_ARMAZENAMENTO:-disco}
+      BIKINHO_ARQUIVOS_PASTA: /dados/arquivos
+      BIKINHO_R2_ACCOUNT_ID: ${BIKINHO_R2_ACCOUNT_ID:-}
+      BIKINHO_R2_ACCESS_KEY_ID: ${BIKINHO_R2_ACCESS_KEY_ID:-}
+      BIKINHO_R2_SECRET_ACCESS_KEY: ${BIKINHO_R2_SECRET_ACCESS_KEY:-}
+      BIKINHO_R2_BUCKET: ${BIKINHO_R2_BUCKET:-bikinho-arquivos}
     ports:
       - "8081:8081"
+    volumes:
+      - arquivos:/dados
 
 volumes:
   pgdata:
+  arquivos:

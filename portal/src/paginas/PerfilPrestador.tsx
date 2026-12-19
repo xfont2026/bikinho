@@ -12,6 +12,7 @@ import { useSessao } from "../sessao";
 import { usePerfilPrestador, useSalvarArea, useSalvarProfissoes } from "./usePrestador";
 import { EscolhaProfissoes } from "../componentes/Profissoes";
 import { PainelPrivacidade } from "../componentes/Privacidade";
+import { Vitrine } from "../componentes/Vitrine";
 
 export function PerfilPrestador() {
   const { me } = useSessao();
@@ -87,6 +88,7 @@ export function PerfilPrestador() {
         <AvisoErro erro={profissoes.error} />
         <EscolhaProfissoes selecionadas={minhas} onChange={(ids) => profissoes.mutate(ids)} />
       </section>
+      <div style={{ marginTop: 16 }}><Vitrine perfil={perfil.data?.profissional} meuId={me?.id} /></div>
       <div style={{ marginTop: 16 }}><PainelPrivacidade /></div>
     </>
   );

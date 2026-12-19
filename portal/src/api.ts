@@ -37,3 +37,8 @@ export const api = criarCliente({
 });
 
 export { dados };
+
+/** Endereço de uma foto (perfil ou portfólio). Abre sem login: o id é aleatório e só fotos públicas saem por ele. */
+export function urlArquivo(id?: string | null) {
+  return id ? `${BASE}/api/v1/arquivos/${id}` : undefined;
+}

@@ -9,7 +9,7 @@ RUN ./mvnw -q -DskipTests package && cp target/api-*.jar /app.jar
 
 # Runtime
 FROM eclipse-temurin:21-jre
-RUN useradd --system --uid 10001 bikinho
+RUN useradd --system --uid 10001 bikinho && mkdir -p /dados/arquivos && chown -R bikinho /dados
 USER bikinho
 COPY --from=build /app.jar /app/app.jar
 EXPOSE 8081

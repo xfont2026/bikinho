@@ -162,6 +162,24 @@ BIKINHO_CRIPTO_CHAVE=...            # texto aleatório longo; não mude depois d
 
 O contratante precisa de e-mail cadastrado (em Conta) para gerar o Pix.
 
+## Fotos e certificados (Cloudflare R2)
+
+O prestador monta a vitrine: foto de perfil, apresentação, fotos de trabalhos (até 12) e certificados (até 10, PDF ou
+foto). Toda imagem é regravada pela API em JPEG, o que tira o EXIF (localização do GPS, modelo do celular). O banco
+guarda só a chave; os bytes ficam no armazenamento:
+
+- **Local:** `BIKINHO_ARMAZENAMENTO=disco` (padrão), pasta `/dados/arquivos` no volume `arquivos` do compose.
+- **Produção:** Cloudflare R2, bucket **privado**. Nada sai direto do R2: tudo passa por `GET /api/v1/arquivos/{id}`.
+  Foto e portfólio saem para quem tem o id; certificado só para o dono e o admin.
+
+Para ligar o R2:
+1. No painel da Cloudflare, **R2 > Create bucket**: nome `bikinho-arquivos`, sem acesso público.
+2. **R2 > Manage API tokens > Create API token**: permissão *Object Read & Write*, só nesse bucket.
+3. No servidor, preencha no `infra/prod/.env`: `BIKINHO_R2_ACCOUNT_ID`, `BIKINHO_R2_ACCESS_KEY_ID`,
+   `BIKINHO_R2_SECRET_ACCESS_KEY` (e `BIKINHO_R2_BUCKET`, se o nome for outro). Depois recrie a API.
+
+Sem essas chaves a API sobe normalmente: só o envio de fotos responde "ainda não disponível" (503).
+
 ## Endereço por CEP
 
 `GET /enderecos/cep/{cep}` busca rua, bairro e cidade no ViaCEP e o ponto no mapa no geocoder; cada CEP fica guardado em

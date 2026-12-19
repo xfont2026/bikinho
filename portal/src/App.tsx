@@ -15,6 +15,7 @@ import { Legal } from "./paginas/Legal";
 import { MeusBicos } from "./paginas/MeusBicos";
 import { MeusTrabalhos } from "./paginas/MeusTrabalhos";
 import { PerfilPrestador } from "./paginas/PerfilPrestador";
+import { PerfilPublico } from "./paginas/PerfilPublico";
 import { Publicar } from "./paginas/Publicar";
 import { useSessao } from "./sessao";
 
@@ -51,6 +52,7 @@ export function App() {
           <Route path="/admin/profissoes" element={<AdminProfissoes />} />
           <Route path="/admin/usuarios" element={<AdminUsuarios />} />
         </>}
+        <Route path="/prestadores/:id" element={<PerfilPublico />} />
         <Route path="*" element={<Navigate to={INICIO[tipo]} replace />} />
       </Route>
     </Routes>
