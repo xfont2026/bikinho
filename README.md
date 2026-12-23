@@ -238,7 +238,9 @@ BIKINHO_REVISAO_TELEFONE=11...       # número que vai nas notas para o revisor;
 BIKINHO_REVISAO_CODIGO=......        # 6 números; gere no servidor: shuf -i 100000-999999 -n 1
 ```
 
-Depois `docker compose up -d --force-recreate api`; o log mostra "Conta de revisão das lojas LIGADA". Os limites de
+Depois `docker compose up -d --force-recreate api`; o log mostra "Conta de revisão das lojas LIGADA". Se a configuração
+estiver errada (incompleta, código óbvio ou telefone de administrador), a API sobe normal com a conta desligada e o
+log mostra "Conta de revisão das lojas DESLIGADA" com o motivo. Os limites de
 envio e de tentativas valem para esse número também. **Depois da aprovação, apague as duas linhas e recrie a API**: com
 elas vazias a conta volta a pedir SMS normalmente. Use a conta só como contratante sem dados reais.
 
