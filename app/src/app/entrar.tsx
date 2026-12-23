@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StatusBar } from "expo-status-bar";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, dados } from "@/api";
 import { Passarinho } from "@/componentes/icones";
@@ -8,7 +8,13 @@ import { Aviso, Botao, Campo, T } from "@/componentes/ui";
 import { useSessao } from "@/sessao";
 import { cor, fonte, raio } from "@/tema";
 
-/** Login por código no celular, sem senha. Fundo escuro com "Faz um Bikinho." e o formulário num cartão creme, como no portal. */
+/**
+ * Login por código no celular, sem senha. Layout do protótipo V4, como a página inicial do portal: topo escuro com
+ * "Precisou? Faz um Bikinho.", foto ilustrativa, faixa de confiança e o formulário num cartão branco.
+ */
+const FOTO = require("../../assets/entrada-heroi.jpg");
+const CONFIANCA = ["Pessoas da sua região", "Cadastro sem senha", "Pagamento após confirmação"];
+
 export default function Entrar() {
   const { entrar } = useSessao();
   const ins = useSafeAreaInsets();
@@ -58,20 +64,35 @@ export default function Entrar() {
           </T>
         </View>
 
-        <View style={{ marginTop: 28, marginBottom: 8, gap: 12 }}>
+        <View style={{ marginTop: 20, gap: 12 }}>
           <T style={{ fontFamily: fonte.forte, fontSize: 12, letterSpacing: 1.6, color: cor.lima }}>A PLATAFORMA DE SERVIÇOS DO SEU BAIRRO</T>
-          <T style={{ fontFamily: fonte.titulo, fontSize: 60, lineHeight: 58, letterSpacing: -3, color: cor.textoClaro }}>
-            Faz um{"\n"}<T style={{ fontFamily: fonte.titulo, fontSize: 60, lineHeight: 58, color: cor.lima }}>Bikinho</T>
-            <T style={{ fontFamily: fonte.titulo, fontSize: 60, lineHeight: 58, color: cor.coral }}>.</T>
+          <T style={{ fontFamily: fonte.titulo, fontSize: 52, lineHeight: 52, letterSpacing: -2.6, color: cor.textoClaro }}>
+            Precisou?{"\n"}Faz um{"\n"}<T style={{ fontFamily: fonte.titulo, fontSize: 52, lineHeight: 52, color: cor.lima }}>Bikinho</T>
+            <T style={{ fontFamily: fonte.titulo, fontSize: 52, lineHeight: 52, color: cor.coral }}>.</T>
           </T>
-          <T style={{ fontFamily: fonte.botao, fontSize: 17, color: cor.textoClaro }}>De bico em bico, o bolso enche.</T>
-          <T style={{ color: "rgba(248,247,241,0.7)" }}>Pequenos serviços no seu bairro. Quem precisa publica, quem mora perto faz, e o pagamento é por Pix, dentro do app.</T>
+          <T style={{ fontSize: 17, lineHeight: 23, color: cor.textoClaro }}>Encontre quem resolve seu problema ou transforme suas habilidades em dinheiro.</T>
         </View>
 
-        <View style={{ backgroundColor: cor.papel, borderRadius: raio.cartao + 8, padding: 20, gap: 14 }}>
+        <View style={{ borderRadius: 22, borderWidth: 2, borderColor: cor.lima, padding: 4, marginTop: 4 }}>
+          <View style={{ width: "100%", aspectRatio: 2, borderRadius: 17, overflow: "hidden" }}>
+            <Image source={FOTO} accessibilityLabel="Foto ilustrativa: eletricista sorrindo ao lado de uma mulher usando o celular"
+              style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" }} resizeMode="cover" />
+          </View>
+        </View>
+
+        <View style={{ backgroundColor: "#f1eee8", borderRadius: raio.cartao, paddingVertical: 12, paddingHorizontal: 16, gap: 8 }}>
+          {CONFIANCA.map((t) => (
+            <View key={t} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#91b300" }} />
+              <T style={{ fontFamily: fonte.forte, fontSize: 15, color: cor.tinta }}>{t}</T>
+            </View>
+          ))}
+        </View>
+
+        <View style={{ backgroundColor: cor.superficie, borderRadius: raio.cartao + 1, padding: 20, gap: 14 }}>
           <View style={{ gap: 2 }}>
-            <T style={{ fontFamily: fonte.forte, fontSize: 11, letterSpacing: 1.6, color: cor.destaque }}>ENTRE NO MOVIMENTO</T>
-            <T v="h2">Seu próximo bico começa aqui.</T>
+            <T v="h2">Entrar no Bikinho</T>
+            <T v="sub">Serve para entrar e para criar sua conta, contratando ou oferecendo serviços.</T>
           </View>
         {etapa === "telefone" ? (
           <View style={{ gap: 14 }}>
@@ -97,6 +118,7 @@ export default function Entrar() {
           </View>
         )}
         </View>
+        <T style={{ fontSize: 12, color: "rgba(255,255,255,0.6)", textAlign: "center" }}>Foto ilustrativa.</T>
       </ScrollView>
     </KeyboardAvoidingView>
   );
