@@ -32,11 +32,12 @@ public class OtpService {
     private final int maxTentativas;
     private final Duration intervaloReenvio;
     private final Limites limites;
+    private final ContaRevisao revisao;
 
     /** Tetos de envio. Zero desliga o limite (útil em teste). */
     public record Limites(int porTelefoneHora, int porTelefoneDia, int porIpHora, int globalDia) {}
 
-    OtpService(OtpCodigoRepository repo, OtpSender sender, JdbcClient jdbc,
+    OtpService(OtpCodigoRepository repo, OtpSender sender, JdbcClient jdbc, ContaRevisao revisao,
                @Value("${bikinho.otp.ttl}") Duration ttl,
                @Value("${bikinho.otp.max-tentativas}") int maxTentativas,
                @Value("${bikinho.otp.intervalo-reenvio}") Duration intervaloReenvio,
@@ -51,6 +52,7 @@ public class OtpService {
         this.maxTentativas = maxTentativas;
         this.intervaloReenvio = intervaloReenvio;
         this.limites = new Limites(porTelefoneHora, porTelefoneDia, porIpHora, globalDia);
+        this.revisao = revisao;
     }
 
     /** Gera, guarda (só o hash) e envia o código. Devolve o código para o modo de desenvolvimento poder mostrá-lo. */
@@ -79,6 +81,12 @@ public class OtpService {
                     "O envio de códigos está temporariamente indisponível. Tente de novo em alguns minutos.");
         }
 
+        if (revisao.eh(telefone)) {
+            // conta da revisão das lojas: código fixo do .env, sem SMS; nada para devolver nem no modo de desenvolvimento
+            repo.save(new OtpCodigo(telefone, ip, Hashes.sha256(telefone + ":" + revisao.codigo()), agora.plus(ttl)));
+            log.info("Código pedido para a conta de revisão das lojas (sem SMS).");
+            return null;
+        }
         String codigo = "%06d".formatted(random.nextInt(1_000_000));
         repo.save(new OtpCodigo(telefone, ip, Hashes.sha256(telefone + ":" + codigo), agora.plus(ttl)));
         sender.enviar(telefone, codigo);
@@ -92,7 +100,7 @@ public class OtpService {
                 .filter(o -> !o.usado && o.expiraEm.isAfter(Instant.now()) && o.tentativas < maxTentativas)
                 .orElseThrow(() -> codigoInvalido());
         otp.tentativas++;
-        boolean confere = codigo != null && (sender.codigoProprio()
+        boolean confere = codigo != null && (sender.codigoProprio() && !revisao.eh(telefone)
                 ? sender.conferir(telefone, codigo.trim())
                 : Hashes.iguais(otp.codigoHash, Hashes.sha256(telefone + ":" + codigo.trim())));
         if (!confere) {

@@ -60,6 +60,11 @@ bikinho:
     # Só desenvolvimento: devolve o código na resposta de /auth/otp para o app e o portal mostrarem na tela.
     # Só vale junto com sender "log".
     mostrar-codigo: ${BIKINHO_OTP_MOSTRAR_CODIGO:false}
+    # Conta da revisão das lojas: um telefone que entra com código fixo, sem SMS. Vazio = desligada.
+    # Ligar só durante a revisão da App Store/Google Play e desligar depois (ver ContaRevisao).
+    revisao:
+      telefone: ${BIKINHO_REVISAO_TELEFONE:}
+      codigo: ${BIKINHO_REVISAO_CODIGO:}
     ttl: 5m
     max-tentativas: 5
     intervalo-reenvio: 60s

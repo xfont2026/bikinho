@@ -42,6 +42,9 @@ services:
       BIKINHO_API_DOCS: "false"
       BIKINHO_OTP_MOSTRAR_CODIGO: "false"
       BIKINHO_OTP_SENDER: ${BIKINHO_OTP_SENDER:-twilio}
+      # Conta da revisão das lojas (código fixo, sem SMS). Vazio = desligada; desligue depois da aprovação.
+      BIKINHO_REVISAO_TELEFONE: ${BIKINHO_REVISAO_TELEFONE:-}
+      BIKINHO_REVISAO_CODIGO: ${BIKINHO_REVISAO_CODIGO:-}
       BIKINHO_PUSH_SENDER: ${BIKINHO_PUSH_SENDER:-expo}
       BIKINHO_PAGAMENTO_PROVEDOR: ${BIKINHO_PAGAMENTO_PROVEDOR:-mercadopago}
       BIKINHO_MP_MODO: ${BIKINHO_MP_MODO:-retencao}
