@@ -36,14 +36,15 @@ class ContaRevisaoTest {
     }
 
     @Test
-    void recusaConfiguracaoIncompletaFracaOuDeAdmin() {
-        assertThatThrownBy(() -> new ContaRevisao("11977776543", "", "")).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new ContaRevisao("", "482913", "")).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new ContaRevisao("11977776543", "000000", "")).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new ContaRevisao("11977776543", "123456", "")).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new ContaRevisao("11977776543", "48291", "")).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new ContaRevisao("(11) 97777-6543", "482913", "11988880000, 11977776543"))
-                .isInstanceOf(IllegalStateException.class);
+    void configuracaoInvalidaFicaDesligadaSemDerrubarAApi() {
+        String[][] invalidas = {
+            {"11977776543", "", ""}, {"", "482913", ""}, {"11977776543", "000000", ""}, {"11977776543", "123456", ""},
+            {"11977776543", "48291", ""}, {"1234", "482913", ""}, {"(11) 97777-6543", "482913", "11988880000, 11977776543"},
+        };
+        for (String[] c : invalidas) {
+            assertThat(new ContaRevisao(c[0], c[1], c[2]).eh(TEL)).as("%s / %s", c[0], c[2]).isFalse();
+        }
+        assertThat(new ContaRevisao("11977776543", "482913", "11988880000").eh(TEL)).isTrue();
     }
 
     @Test
