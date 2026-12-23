@@ -1,8 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, dados } from "../api";
 import { AvisoErro } from "../componentes/Erro";
+import { normalizar, useProfissoes } from "../componentes/Profissoes";
 import { Icone, type NomeIcone } from "../componentes/Icone";
 import { Marca } from "../componentes/Marca";
 import { LinkSuporte } from "../componentes/Suporte";
@@ -13,30 +13,24 @@ import fotoEletrica from "../imagens/bikinho-home-eletrica.jpg";
 import fotoMontagem from "../imagens/bikinho-home-montagem.jpg";
 import fotoJardinagem from "../imagens/bikinho-home-jardinagem.jpg";
 
-/** Fotos ilustrativas (geradas por IA no projeto do Lovable): o rodapé avisa. Trocar por fotos reais do piloto, com autorização. */
+/** Fotos ilustrativas (geradas por IA): o rodapé avisa. Trocar por fotos reais do piloto, com autorização. */
 const DESTAQUES = [
   { titulo: "Limpeza", foto: fotoLimpeza, alt: "Profissional de limpeza passando pano em uma bancada de cozinha" },
   { titulo: "Elétrica", foto: fotoEletrica, alt: "Eletricista trabalhando em um quadro de energia residencial" },
-  { titulo: "Montagem de móveis", foto: fotoMontagem, alt: "Montador fixando a lateral de um guarda-roupa com uma parafusadeira" },
+  { titulo: "Montagem", foto: fotoMontagem, alt: "Montador fixando a lateral de um guarda-roupa com uma parafusadeira" },
   { titulo: "Jardinagem", foto: fotoJardinagem, alt: "Jardineiro podando um arbusto florido em um quintal" },
 ];
 
 type Passo = { icone: NomeIcone; titulo: string; texto: string };
 
-const PASSOS_CONTRATAR: Passo[] = [
-  { icone: "prancheta", titulo: "Publique", texto: "Conte o que precisa, onde e quando. O preço aparece antes de publicar." },
-  { icone: "pessoaOk", titulo: "Escolha", texto: "Quem sabe fazer, perto de você, aceita. Veja o perfil, as fotos de trabalhos e as avaliações antes de pagar." },
-  { icone: "escudo", titulo: "Pague com segurança", texto: "O Pix fica guardado e só é liberado ao profissional depois que você confirma o serviço." },
-];
-
-const PASSOS_OFERECER: Passo[] = [
-  { icone: "celular", titulo: "Crie sua conta", texto: "Leva poucos minutos e é pelo celular, sem senha." },
-  { icone: "prancheta", titulo: "Monte seu perfil", texto: "Marque todas as profissões que você faz, sua região, foto e fotos de trabalhos." },
-  { icone: "carteira", titulo: "Aceite bicos", texto: "Receba aviso de bico perto de você e receba depois que o serviço é confirmado." },
+const COMO_FUNCIONA: Passo[] = [
+  { icone: "celular", titulo: "Cadastro", texto: "Entre pelo celular com um código, sem senha. Prestador marca as profissões que faz." },
+  { icone: "prancheta", titulo: "Contratação", texto: "Publique ou encontre um serviço da sua região. O preço aparece antes de publicar." },
+  { icone: "carteira", titulo: "Pagamento", texto: "O Pix fica guardado e só é liberado ao profissional depois que você confirma o serviço." },
 ];
 
 const CONFIANCA: Passo[] = [
-  { icone: "pessoaOk", titulo: "Perfis completos", texto: "Experiência, fotos de trabalhos e avaliações visíveis antes de pagar." },
+  { icone: "pessoaOk", titulo: "Perfis completos", texto: "Profissões, fotos de trabalhos e avaliações visíveis antes de pagar." },
   { icone: "cadeado", titulo: "Dados pessoais protegidos", texto: "Telefone e endereço só aparecem para as partes depois do pagamento." },
   { icone: "checkCirculo", titulo: "Identidade verificada — em implantação", texto: "O selo de verificação aparecerá nos perfis quando a conferência de documentos estiver ativa." },
 ];
@@ -56,7 +50,7 @@ export function papelEscolhido(): Papel | null {
   } catch { return null; }
 }
 
-/** Cabeçalho e rodapé das páginas públicas, como no projeto do Lovable. */
+/** Cabeçalho e rodapé das páginas públicas, como no protótipo (topo escuro, rodapé escuro). */
 function Casca({ children }: { children: ReactNode }) {
   return (
     <div className="lp">
@@ -64,27 +58,23 @@ function Casca({ children }: { children: ReactNode }) {
         <div className="lp-faixa lp-topo-linha">
           <Marca href="/" escura />
           <nav aria-label="Navegação principal">
+            <a href="/#como-funciona">Como funciona</a>
             <a href="/#servicos">Serviços</a>
-            <a href="/#como-funciona" className="so-largo">Como funciona</a>
+            <a href="/#seguranca">Segurança</a>
           </nav>
-          <Link to="/entrar" className="lp-btn-entrar">Entrar</Link>
+          <Link to="/entrar" className="lp-btn-entrar">Entrar <Icone nome="diagonal" tamanho={16} /></Link>
         </div>
       </header>
       <main>{children}</main>
       <footer className="lp-rodape">
         <div className="lp-faixa lp-rodape-linha">
-          <div>
-            <Marca href="/" escura />
-            <p className="lp-rodape-lema">Faz um Bikinho.</p>
-          </div>
+          <p>bikinho • Faz um Bikinho. <span>Fotos da página inicial são ilustrativas.</span></p>
           <nav aria-label="Rodapé">
             <Link to="/entrar" onClick={() => lembrarPapel("PRESTADOR")}>Oferecer serviços</Link>
-            <Link to="/entrar">Entrar</Link>
             <LinkSuporte>Suporte</LinkSuporte>
             <a href="/termos">Termos de uso</a>
             <a href="/privacidade">Privacidade</a>
           </nav>
-          <p className="lp-rodape-nota">Fotos da página inicial são ilustrativas.</p>
         </div>
       </footer>
     </div>
@@ -94,91 +84,99 @@ function Casca({ children }: { children: ReactNode }) {
 /** Página inicial para quem não entrou. */
 export function Entrada() {
   const navegar = useNavigate();
-  const categorias = useQuery({ queryKey: ["categorias"], queryFn: () => dados(api.GET("/api/v1/categorias")) });
+  const [catalogo, setCatalogo] = useState(false);
   const ir = (papel?: Papel) => () => { if (papel) lembrarPapel(papel); navegar("/entrar"); };
 
   return (
     <Casca>
       <section className="lp-heroi">
-        <div className="lp-faixa lp-heroi-grade">
-          <div className="lp-entra">
-            <p className="lp-selo"><Icone nome="pino" tamanho={16} /> Serviços do seu bairro</p>
-            <h1 className="lp-titulo">
-              Precisou?
-              <span>Faz um Bikinho<i>.</i></span>
-            </h1>
-            <p className="lp-texto">Conectamos quem precisa de uma mão a quem sabe fazer no bairro.</p>
-            <div className="lp-acoes">
-              <button type="button" className="lp-btn lima" onClick={ir("PRESTADOR")}>
-                Quero oferecer serviços <Icone nome="seta" tamanho={16} />
-              </button>
-              <button type="button" className="lp-btn azul" onClick={ir("FORNECEDOR")}>
-                Quero contratar <Icone nome="seta" tamanho={16} />
-              </button>
-            </div>
+        <div className="lp-heroi-texto">
+          <p className="lp-selo"><Icone nome="pino" tamanho={16} /> A plataforma de serviços do seu bairro</p>
+          <h1 className="lp-titulo">Precisou?<br />Faz um<br /><em>Bikinho<i>.</i></em></h1>
+          <p className="lp-texto">Encontre quem resolve seu problema ou transforme suas habilidades em dinheiro.</p>
+          <div className="lp-acoes">
+            <button type="button" className="lp-btn lima" onClick={ir("PRESTADOR")}>
+              Quero ganhar dinheiro <Icone nome="seta" tamanho={18} />
+            </button>
+            <button type="button" className="lp-btn azul" onClick={ir("FORNECEDOR")}>
+              Quero contratar <Icone nome="seta" tamanho={18} />
+            </button>
           </div>
-          <div className="lp-heroi-foto lp-entra depois">
-            <div className="lp-moldura" aria-hidden="true" />
-            <img src={fotoHeroi} alt="Eletricista sorrindo de braços cruzados ao lado de uma mulher usando o celular"
-                 width={1536} height={1024} fetchPriority="high" />
-            <p className="lp-etiqueta">Gente que sabe fazer</p>
-          </div>
+        </div>
+        <div className="lp-heroi-foto">
+          <img src={fotoHeroi} alt="Eletricista sorrindo de braços cruzados ao lado de uma mulher usando o celular"
+               width={1536} height={1024} fetchPriority="high" />
+          <svg className="lp-curva" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M14 100 C 2 70, 6 30, 20 14 C 28 6, 34 6, 70 6" />
+          </svg>
+          <ul className="lp-flutua">
+            <li><span className="lima"><Icone nome="pino" tamanho={18} /></span>Serviços perto de você</li>
+            <li><span className="azul"><Icone nome="celular" tamanho={18} /></span>Cadastro rápido pelo celular</li>
+          </ul>
         </div>
       </section>
 
-      <section id="servicos" className="lp-secao">
+      <ul className="lp-faixa-confianca" aria-label="Por que usar o Bikinho">
+        <li><Icone nome="pino" tamanho={24} /> Pessoas da sua região</li>
+        <li><Icone nome="celular" tamanho={24} /> Cadastro sem senha</li>
+        <li><Icone nome="escudo" tamanho={24} /> Pagamento após confirmação</li>
+      </ul>
+
+      <section id="servicos" className="lp-secao creme">
         <div className="lp-faixa">
-          <div className="lp-secao-cab">
-            <h2 className="lp-h2">O que você precisa hoje?</h2>
-            <button type="button" className="lp-link" onClick={ir("FORNECEDOR")}>
-              Publicar um bico <Icone nome="diagonal" tamanho={16} />
-            </button>
-          </div>
+          <h2 className="lp-h2">O que você precisa <span className="sublinhado">hoje?</span></h2>
           <div className="lp-destaques">
             {DESTAQUES.map((d) => (
-              <button type="button" key={d.titulo} className="lp-destaque" onClick={ir("FORNECEDOR")}>
+              <button type="button" key={d.titulo} className="lp-destaque" onClick={ir("FORNECEDOR")} aria-label={`${d.titulo}: contratar`}>
                 <img src={d.foto} alt={d.alt} width={960} height={720} loading="lazy" />
-                <span className="lp-destaque-pe">
-                  <span>{d.titulo}</span>
-                  <span className="lp-bola"><Icone nome="diagonal" tamanho={16} /></span>
-                </span>
+                <span className="lp-destaque-nome">{d.titulo}</span>
+                <span className="lp-seta"><Icone nome="seta" tamanho={18} /></span>
               </button>
             ))}
           </div>
-          {(categorias.data?.length ?? 0) > 0 && (
-            <ul className="lp-categorias" aria-label="Categorias de serviço">
-              {categorias.data!.map((c) => (
-                <li key={c.id}><button type="button" onClick={ir("FORNECEDOR")}>{c.nome}</button></li>
+          <button type="button" className="lp-btn azul pequeno" aria-expanded={catalogo} aria-controls="catalogo"
+            onClick={() => setCatalogo((v) => !v)}>
+            {catalogo ? "Esconder as profissões" : "Ver todas as profissões"}
+          </button>
+          {catalogo && <Catalogo aoEscolher={ir("FORNECEDOR")} />}
+        </div>
+      </section>
+
+      <section className="lp-secao branca">
+        <div className="lp-faixa">
+          <h2 className="lp-h2">Comece seu cadastro</h2>
+          <div className="lp-cadastros">
+            <article>
+              <span className="lp-letra">C</span>
+              <h3>Contratante</h3>
+              <p>Encontre alguém de confiança para resolver seu serviço.</p>
+              <button type="button" className="lp-btn azul pequeno" onClick={ir("FORNECEDOR")}>Abrir cadastro</button>
+            </article>
+            <article>
+              <span className="lp-letra">P</span>
+              <h3>Prestador</h3>
+              <p>Encontre bicos perto de você, mostre seu trabalho e receba pelos serviços.</p>
+              <button type="button" className="lp-btn azul pequeno" onClick={ir("PRESTADOR")}>Abrir cadastro</button>
+            </article>
+          </div>
+          <div id="como-funciona" className="lp-como">
+            <h3>Como funciona</h3>
+            <ol>
+              {COMO_FUNCIONA.map((p) => (
+                <li key={p.titulo}><Icone nome={p.icone} tamanho={20} /><div><b>{p.titulo}</b><p>{p.texto}</p></div></li>
               ))}
-            </ul>
-          )}
-        </div>
-      </section>
-
-      <section id="como-funciona" className="lp-secao lp-cartao-fundo">
-        <div className="lp-faixa">
-          <h2 className="lp-h2">Como funciona</h2>
-          <div className="lp-duas">
-            <ListaPassos rotulo="Para quem quer contratar" passos={PASSOS_CONTRATAR} />
-            <ListaPassos rotulo="Para quem quer oferecer serviços" passos={PASSOS_OFERECER} />
+            </ol>
           </div>
         </div>
       </section>
 
-      <section className="lp-secao">
+      <section id="seguranca" className="lp-secao creme">
         <div className="lp-faixa">
-          <div className="lp-faixa-azul">
-            <p className="lp-sobre">Para quem sabe fazer</p>
-            <h2 className="lp-h2">Seu talento pode ajudar alguém por perto.</h2>
-            <p>Cadastre todas as profissões que você faz em um único perfil e mostre seu trabalho.</p>
-            <button type="button" className="lp-btn lima" onClick={ir("PRESTADOR")}>
-              Criar meu perfil profissional <Icone nome="seta" tamanho={16} />
-            </button>
-          </div>
+          <h2 className="lp-h2">Segurança</h2>
           <div className="lp-confianca">
             {CONFIANCA.map((c) => (
               <article key={c.titulo}>
-                <Icone nome={c.icone} tamanho={24} />
+                <span className="lp-letra"><Icone nome={c.icone} tamanho={20} /></span>
                 <h3>{c.titulo}</h3>
                 <p>{c.texto}</p>
               </article>
@@ -190,22 +188,29 @@ export function Entrada() {
   );
 }
 
-function ListaPassos({ rotulo, passos }: { rotulo: string; passos: Passo[] }) {
+/** Todas as profissões do catálogo, com busca. Escolher uma leva a contratar. */
+function Catalogo({ aoEscolher }: { aoEscolher: () => void }) {
+  const grupos = useProfissoes();
+  const [busca, setBusca] = useState("");
+  const termo = normalizar(busca.trim());
+  const visiveis = (grupos.data ?? [])
+    .map((g) => ({ nome: g.nome ?? "", profissoes: (g.profissoes ?? []).filter((p) => !termo || normalizar(`${p.nome} ${g.nome}`).includes(termo)) }))
+    .filter((g) => g.profissoes.length > 0);
   return (
-    <article className="lp-passos">
-      <p className="lp-sobre lima">{rotulo}</p>
-      <ol>
-        {passos.map((p, i) => (
-          <li key={p.titulo}>
-            <span className="lp-quadro"><Icone nome={p.icone} tamanho={20} /></span>
-            <div>
-              <h3>{i + 1}. {p.titulo}</h3>
-              <p>{p.texto}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </article>
+    <div id="catalogo" className="lp-catalogo">
+      <input type="search" placeholder="Buscar profissão (ex.: eletricista, babá, DJ)" aria-label="Buscar profissão"
+        value={busca} onChange={(e) => setBusca(e.target.value)} />
+      <AvisoErro erro={grupos.error} />
+      {grupos.isSuccess && visiveis.length === 0 && <p className="sub">Nenhuma profissão encontrada.</p>}
+      {visiveis.map((g) => (
+        <div key={g.nome}>
+          <h3>{g.nome}</h3>
+          <ul>
+            {g.profissoes.map((p) => <li key={p.id}><button type="button" onClick={aoEscolher}>{p.nome}</button></li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
