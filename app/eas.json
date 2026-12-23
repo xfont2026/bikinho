@@ -18,5 +18,10 @@
       "autoIncrement": true,
       "env": { "EXPO_PUBLIC_API_URL": "https://bikinho.com.br" }
     }
+  },
+  "submit": {
+    "production": {
+      "ios": { "ascAppId": "6851182083" }
+    }
   }
 }
