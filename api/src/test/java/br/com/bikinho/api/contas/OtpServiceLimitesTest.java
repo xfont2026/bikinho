@@ -30,7 +30,7 @@ class OtpServiceLimitesTest {
 
     @BeforeEach
     void preparar() {
-        otp = new OtpService(repo, sender, jdbc, Duration.ofMinutes(5), 5, Duration.ofSeconds(60), 5, 10, 20, 2000);
+        otp = new OtpService(repo, sender, jdbc, ContaRevisao.DESLIGADA, Duration.ofMinutes(5), 5, Duration.ofSeconds(60), 5, 10, 20, 2000);
         when(repo.findFirstByTelefoneOrderByCriadoEmDesc(TEL)).thenReturn(Optional.empty());
     }
 
@@ -74,7 +74,7 @@ class OtpServiceLimitesTest {
 
     @Test
     void zeroDesligaOLimite() {
-        otp = new OtpService(repo, sender, jdbc, Duration.ofMinutes(5), 5, Duration.ofSeconds(60), 0, 0, 0, 0);
+        otp = new OtpService(repo, sender, jdbc, ContaRevisao.DESLIGADA, Duration.ofMinutes(5), 5, Duration.ofSeconds(60), 0, 0, 0, 0);
         when(repo.countByTelefoneAndCriadoEmAfter(eq(TEL), any())).thenReturn(999L);
         when(repo.countByCriadoEmAfter(any())).thenReturn(999_999L);
         otp.enviar(TEL, IP);

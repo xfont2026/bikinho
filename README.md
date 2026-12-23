@@ -228,6 +228,20 @@ Só celular brasileiro (55 + DDD + 9 + 8 dígitos) recebe código: fixo e númer
 O limite por IP depende do IP real do cliente: em produção a API fica atrás de um proxy (Caddy/nginx) que **sobrescreve**
 `X-Forwarded-For`, e a porta da API não fica exposta na internet. Códigos com mais de 2 dias são apagados de hora em hora.
 
+### Conta da revisão das lojas
+
+O revisor da App Store / Google Play não recebe o SMS. Durante a revisão, **um** número pode entrar com um código fixo,
+sem SMS. No `.env` do servidor (não no repositório):
+
+```
+BIKINHO_REVISAO_TELEFONE=11...       # número que vai nas notas para o revisor; não pode ser de administrador
+BIKINHO_REVISAO_CODIGO=......        # 6 números; gere no servidor: shuf -i 100000-999999 -n 1
+```
+
+Depois `docker compose up -d --force-recreate api`; o log mostra "Conta de revisão das lojas LIGADA". Os limites de
+envio e de tentativas valem para esse número também. **Depois da aprovação, apague as duas linhas e recrie a API**: com
+elas vazias a conta volta a pedir SMS normalmente. Use a conta só como contratante sem dados reais.
+
 ## Privacidade (LGPD) e segurança
 
 - **Termos e privacidade:** páginas públicas do portal em `/termos` e `/privacidade` (`portal/src/paginas/Legal.tsx`).
