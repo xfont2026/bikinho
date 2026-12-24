@@ -23,6 +23,8 @@ export type EstadoPush = "ativo" | "pendente" | "negado" | "indisponivel";
 const suportado = Platform.OS !== "web" && Device.isDevice;
 const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
 let tokenRegistrado: string | null = null;
+/** Último token do aparelho visto pelo listener: o iOS avisa de novo a cada leitura do token, mesmo sem troca. */
+let tokenAparelho: string | null = null;
 
 if (suportado) {
   Notifications.setNotificationHandler({
@@ -95,7 +97,14 @@ function useAvisosNoAparelho() {
 
   useEffect(() => {
     const recebido = Notifications.addNotificationReceivedListener(() => qc.invalidateQueries({ queryKey: ["bicos"] }));
-    const novoToken = Notifications.addPushTokenListener(() => {
+    // Só reage a troca de verdade. getExpoPushTokenAsync lê o token do aparelho e isso dispara este listener de novo;
+    // sem comparar, cada registro pedia outro registro e o app entrava em laço (milhares de POST /me/dispositivos).
+    const novoToken = Notifications.addPushTokenListener((t) => {
+      const valor = typeof t.data === "string" ? t.data : JSON.stringify(t.data);
+      if (valor === tokenAparelho) return;
+      const primeiro = tokenAparelho === null;
+      tokenAparelho = valor;
+      if (primeiro) return; // primeira leitura desta sessão: é o token que acabou de ser registrado
       tokenRegistrado = null;
       qc.invalidateQueries({ queryKey: ["push"] });
     });
