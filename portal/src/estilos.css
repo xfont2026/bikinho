@@ -764,6 +764,17 @@ tr.inativa td:last-child { opacity: 1; }
 .lp-btn.pequeno { min-height: 48px; padding: 0 20px; border-radius: 10px; font-size: 16px; }
 .lp-btn:focus-visible, .lp-btn-entrar:focus-visible, .lp-destaque:focus-visible, .lp-catalogo button:focus-visible, .lp-papel button:focus-visible { outline: 3px solid #f0a766; outline-offset: 3px; }
 
+/* App Store + @ do Instagram: pílula limão, como na arte de divulgação */
+.lp-app { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 20px; }
+.lp-app-loja { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 68px; padding: 8px 34px 8px 28px; border-radius: 99px;
+  background: var(--lima); color: var(--escuro); font-family: var(--titulo); font-size: 17px; font-weight: 800; line-height: 1.1; letter-spacing: -.03em; text-decoration: none; transition: transform .15s, background .15s; }
+.lp-app-loja:hover { background: var(--limaHover); color: var(--escuro); transform: translateY(-2px); }
+.lp-app-loja svg { flex: none; margin-top: -3px; }
+.lp-app-loja b { display: block; font-size: 22px; font-weight: 900; }
+.lp-app-arroba { padding: 8px 0; color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; }
+.lp-app-arroba:hover { color: var(--lima); text-decoration: underline; }
+.lp-app a:focus-visible { outline: 3px solid #f0a766; outline-offset: 3px; }
+
 .lp-heroi-foto { position: relative; min-height: 100%; }
 .lp-heroi-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 20%; }
 .lp-curva { position: absolute; inset: 4% 0 0 2%; width: 98%; height: 96%; fill: none; stroke: var(--lima); stroke-width: 2px; vector-effect: non-scaling-stroke; }
@@ -837,6 +848,8 @@ tr.inativa td:last-child { opacity: 1; }
   .lp-heroi-texto { padding: 32px 6vw 28px; }
   .lp-heroi-foto { aspect-ratio: 872 / 526; min-height: 0; }
   .lp-acoes .lp-btn { flex: 1 1 100%; }
+  .lp-app { flex-direction: column; align-items: center; gap: 6px; }
+  .lp-app-loja { width: 100%; }
   .lp-faixa-confianca { flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 6vw; font-size: 15px; }
   .lp-faixa-confianca li + li { border: 0; padding: 0; }
   .lp-secao { padding: 30px 0 36px; }
@@ -868,4 +881,4 @@ tr.inativa td:last-child { opacity: 1; }
 /* campos soltos (busca de profissão, filtros do admin) no padrão dos campos do protótipo */
 .profissoes-topo input, .linha-busca input { height: 44px; padding: 0 14px; border-radius: 9px; border: 1px solid #d7e2dc; background: #fbfcfb; color: var(--ink); }
 .profissoes-topo input:focus, .linha-busca input:focus { outline: none; border-color: var(--pri); box-shadow: 0 0 0 3px #3046e833; }
-@media (prefers-reduced-motion: reduce) { .lp-btn, .lp-destaque img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lp-btn, .lp-app-loja, .lp-destaque img { transition: none; } }
